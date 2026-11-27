@@ -4,12 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
     "migrate": "bash scripts/run-migration.sh",
     "test:fred": "npx tsx scripts/test-fred-service.ts",
-    "check:fred": "npx tsx scripts/check-fred.mjs"
+    "check:fred": "npx tsx scripts/check-fred.mjs",
+    "verify:supabase": "node scripts/verify-supabase.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

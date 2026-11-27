@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { MapPin, Bed, Bath, Square, TrendingUp, Calendar, Pencil, Trash2 } from 'lucide-react';
+import { MapPin, Bed, Bath, Square, TrendingUp, Calendar, Pencil, Trash2, Layers } from 'lucide-react';
 import { Property } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -75,17 +75,26 @@ export default function PropertyGridCard({
 
         {/* Specs Row */}
         <div className="flex items-center gap-4 mt-4 text-gray-600">
-          {property.bedrooms !== undefined && (
-            <div className="flex items-center gap-1.5">
-              <Bed className="w-4 h-4" />
-              <span className="text-sm">{property.bedrooms} bed</span>
+          {(property.propertyType === 'multi-family' || property.propertyType === 'commercial') ? (
+            <div className="flex items-center gap-1.5 bg-blue-50 text-blue-700 px-2.5 py-1 rounded-md font-semibold text-xs">
+              <Layers className="w-3.5 h-3.5" />
+              <span>{property.numberOfUnits || property.units?.length || 2} Units</span>
             </div>
-          )}
-          {property.bathrooms !== undefined && (
-            <div className="flex items-center gap-1.5">
-              <Bath className="w-4 h-4" />
-              <span className="text-sm">{property.bathrooms} bath</span>
-            </div>
+          ) : (
+            <>
+              {property.bedrooms !== undefined && (
+                <div className="flex items-center gap-1.5">
+                  <Bed className="w-4 h-4" />
+                  <span className="text-sm">{property.bedrooms} bed</span>
+                </div>
+              )}
+              {property.bathrooms !== undefined && (
+                <div className="flex items-center gap-1.5">
+                  <Bath className="w-4 h-4" />
+                  <span className="text-sm">{property.bathrooms} bath</span>
+                </div>
+              )}
+            </>
           )}
           {property.squareFeet !== undefined && (
             <div className="flex items-center gap-1.5">

@@ -131,7 +131,7 @@ export default function RightPanel({ alerts, propertyDistribution }: RightPanelP
   const quickActions = [
     { label: 'View All Properties', href: '/properties', icon: <Eye className="w-5 h-5" /> },
     { label: 'Market Analysis', href: '/market', icon: <TrendingUp className="w-5 h-5" /> },
-    { label: 'Investment Opportunities', href: '/opportunities', icon: <Bell className="w-5 h-5" />, badge: 3 },
+    { label: 'Financial Performance', href: '/financial', icon: <DollarSign className="w-5 h-5" /> },
   ];
 
   return (

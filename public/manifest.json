@@ -1,0 +1,17 @@
+{
+  "name": "Propensity — Real Estate Investment Intelligence",
+  "short_name": "Propensity",
+  "description": "Track real estate equity, multi-unit rent rolls, live FRED mortgage rates, and automated refinance opportunities.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1120",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}

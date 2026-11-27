@@ -1,23 +1,32 @@
-import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
-import { Sidebar } from '@/components/layout';
-import BottomNav from '@/components/layout/BottomNav';
-import { alerts, formatCurrency, portfolioMetrics } from '@/lib/data';
+import { ThemeProvider } from '@/components/theme/ThemeProvider';
+import { AuthProvider } from '@/components/auth/AuthProvider';
+import AppShell from '@/components/layout/AppShell';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
-});
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-});
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b1120' },
+  ],
+};
 
 export const metadata: Metadata = {
-  title: 'Property Tracker - Investment Portfolio Manager',
-  description: 'Track your real estate investments and opportunities',
+  title: 'Propensity - Real Estate Investment Dashboard',
+  description: 'Track your real estate investments, cash flow, and market opportunities',
+  manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'Propensity',
+  },
+  formatDetection: {
+    telephone: false,
+  },
 };
 
 export default function RootLayout({
@@ -26,28 +35,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-gray-50`}
-      >
-        <div className="flex min-h-screen">
-          {/* Left Sidebar - Hidden on mobile/tablet */}
-          <div className="hidden lg:block">
-            <Sidebar
-              alertCount={alerts.length}
-              portfolioValue={formatCurrency(portfolioMetrics.totalValue)}
-              monthlyROI={`${portfolioMetrics.averageROI}%`}
-            />
-          </div>
-
-          {/* Main Content */}
-          <main className="flex-1 overflow-auto pb-20 lg:pb-0">
-            {children}
-          </main>
-        </div>
-
-        {/* Bottom Navigation - Shown on mobile/tablet only */}
-        <BottomNav />
+    <html lang="en" suppressHydrationWarning>
+      <body className="antialiased bg-gray-50 text-gray-900 font-sans transition-colors duration-200">
+        <ThemeProvider>
+          <AuthProvider>
+            <AppShell>{children}</AppShell>
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

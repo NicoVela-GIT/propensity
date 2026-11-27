@@ -30,6 +30,9 @@ type LeaseInsert = Database['public']['Tables']['leases']['Insert'];
 type ExpenseRow = Database['public']['Tables']['expenses']['Row'];
 type ExpenseInsert = Database['public']['Tables']['expenses']['Insert'];
 
+type PropertyUnitRow = Database['public']['Tables']['property_units']['Row'];
+type PropertyUnitInsert = Database['public']['Tables']['property_units']['Insert'];
+
 /**
  * Complete property data with all related entities
  */
@@ -41,16 +44,38 @@ export interface PropertyWithRelations {
   loanBalances: LoanBalanceSnapshotRow[];
   leases: LeaseRow[];
   expenses: ExpenseRow[];
+  units?: PropertyUnitRow[];
 }
 
 /**
  * Get all properties with their related data
  */
-export async function getAllProperties(): Promise<PropertyWithRelations[]> {
-  const { data: properties, error: propertiesError } = await supabase
+export async function getAllProperties(userId?: string): Promise<PropertyWithRelations[]> {
+  if (userId) {
+    // Check if the initial 6 legacy properties (user_id IS NULL) haven't been claimed yet by the owner
+    const { data: anyOwned } = await (supabase.from('properties') as any)
+      .select('id')
+      .not('user_id', 'is', null)
+      .limit(1);
+
+    if (!anyOwned || anyOwned.length === 0) {
+      // Claim the initial 6 personal properties for the primary owner account
+      await (supabase.from('properties') as any)
+        .update({ user_id: userId })
+        .is('user_id', null);
+    }
+  }
+
+  let query = supabase
     .from('properties')
     .select('*')
     .order('created_at', { ascending: false });
+
+  if (userId) {
+    query = query.eq('user_id', userId);
+  }
+
+  const { data: properties, error: propertiesError } = await query;
 
   if (propertiesError) {
     console.error('Error fetching properties:', propertiesError);
@@ -71,6 +96,7 @@ export async function getAllProperties(): Promise<PropertyWithRelations[]> {
     { data: loanBalances },
     { data: leases },
     { data: expenses },
+    { data: units },
   ] = await Promise.all([
     supabase.from('capital_structures').select('*').in('property_id', propertyIds),
     supabase.from('loans').select('*').in('property_id', propertyIds),
@@ -78,6 +104,7 @@ export async function getAllProperties(): Promise<PropertyWithRelations[]> {
     supabase.from('loan_balance_snapshots').select('*'),
     supabase.from('leases').select('*').in('property_id', propertyIds).order('start_date', { ascending: false }),
     supabase.from('expenses').select('*').in('property_id', propertyIds).order('effective_date', { ascending: false }),
+    supabase.from('property_units').select('*').in('property_id', propertyIds),
   ]);
 
   // Group related data by property
@@ -92,6 +119,7 @@ export async function getAllProperties(): Promise<PropertyWithRelations[]> {
     }) || [],
     leases: leases?.filter(l => l.property_id === property.id) || [],
     expenses: expenses?.filter(e => e.property_id === property.id) || [],
+    units: units?.filter(u => u.property_id === property.id) || [],
   }));
 }
 
@@ -118,6 +146,7 @@ export async function getPropertyById(id: string): Promise<PropertyWithRelations
     { data: loanBalances },
     { data: leases },
     { data: expenses },
+    { data: units },
   ] = await Promise.all([
     supabase.from('capital_structures').select('*').eq('property_id', id).single(),
     supabase.from('loans').select('*').eq('property_id', id),
@@ -125,6 +154,7 @@ export async function getPropertyById(id: string): Promise<PropertyWithRelations
     supabase.from('loan_balance_snapshots').select('*'),
     supabase.from('leases').select('*').eq('property_id', id).order('start_date', { ascending: false }),
     supabase.from('expenses').select('*').eq('property_id', id).order('effective_date', { ascending: false }),
+    supabase.from('property_units').select('*').eq('property_id', id),
   ]);
 
   const loanIds = loans?.map(l => l.id) || [];
@@ -138,6 +168,7 @@ export async function getPropertyById(id: string): Promise<PropertyWithRelations
     loanBalances: filteredLoanBalances,
     leases: leases || [],
     expenses: expenses || [],
+    units: units || [],
   };
 }
 
@@ -151,6 +182,7 @@ export async function createProperty(data: {
   initialValuation: Omit<ValuationSnapshotInsert, 'property_id'>;
   initialLoanBalance?: Omit<LoanBalanceSnapshotInsert, 'loan_id'>;
   lease?: Omit<LeaseInsert, 'property_id'>;
+  units?: Array<Omit<PropertyUnitInsert, 'property_id'>>;
 }): Promise<PropertyWithRelations> {
   // 1. Create property
   const { data: property, error: propertyError } = await supabase
@@ -237,6 +269,20 @@ export async function createProperty(data: {
     if (leaseError) {
       console.error('Error creating lease:', leaseError);
       throw new Error('Failed to create lease');
+    }
+  }
+
+  // 7. Create property_units if provided (graceful fallback if table not yet migrated)
+  if (data.units && data.units.length > 0) {
+    const unitRows = data.units.map(u => ({
+      ...u,
+      property_id: property.id,
+    }));
+    const { error: unitsError } = await supabase
+      .from('property_units')
+      .insert(unitRows);
+    if (unitsError) {
+      console.warn('Could not insert property_units (run migration 008 in Supabase SQL Editor):', unitsError.message);
     }
   }
 

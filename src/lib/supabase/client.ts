@@ -32,9 +32,13 @@ function getSupabaseClient(): SupabaseClient<Database> {
     throw new Error('Missing env.NEXT_PUBLIC_SUPABASE_ANON_KEY');
   }
 
+  const isBrowser = typeof window !== 'undefined';
+
   _supabaseClient = createClient<Database>(supabaseUrl, supabaseAnonKey, {
     auth: {
-      persistSession: false, // We'll add auth later
+      persistSession: isBrowser,
+      autoRefreshToken: isBrowser,
+      detectSessionInUrl: isBrowser,
     },
   });
 

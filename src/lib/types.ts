@@ -11,6 +11,19 @@ export interface LeaseInfo {
   isVacant: boolean;
 }
 
+// Unit information for multi-family and commercial properties
+export interface PropertyUnit {
+  id?: string;
+  unitNumber: string;
+  bedrooms?: number;
+  bathrooms?: number;
+  squareFeet?: number;
+  monthlyRent?: number;
+  leaseStatus?: 'occupied' | 'vacant' | 'month-to-month';
+  tenantName?: string;
+  leaseEndDate?: string;
+}
+
 // Property type for real estate investments
 export interface Property {
   id: string;
@@ -31,6 +44,8 @@ export interface Property {
   appreciation: number;
   roi: number;
   propertyType: 'single-family' | 'multi-family' | 'commercial' | 'condo' | 'townhouse';
+  numberOfUnits?: number;
+  units?: PropertyUnit[];
   bedrooms?: number;
   bathrooms?: number;
   squareFeet?: number;

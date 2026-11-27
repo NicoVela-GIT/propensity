@@ -1,22 +1,32 @@
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { AddPropertyForm } from '@/components/forms';
 import { AddPropertyFormData } from '@/lib/validations';
 
 export default function AddPropertyPage() {
   const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (data: AddPropertyFormData) => {
-    // TODO: Send data to API/Supabase
-    console.log('Property data:', data);
-    
-    // For now, just redirect to properties page
-    // In production, this would save to database first
-    alert('Property saved successfully!');
-    router.push('/properties');
+  const handleSubmit = async (data: AddPropertyFormData) => {
+    setIsSubmitting(true);
+    setError(null);
+
+    try {
+      const { createProperty } = await import('@/lib/supabase/services/property.service');
+      await createProperty(data as any);
+
+      router.push('/properties');
+      router.refresh();
+    } catch (err) {
+      console.error('Error saving property:', err);
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+      setIsSubmitting(false);
+    }
   };
 
   const handleCancel = () => {
@@ -30,7 +40,7 @@ export default function AddPropertyPage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex items-center gap-4 animate-fade-in-up">
             <Link
-              href="/"
+              href="/properties"
               className="p-2 -ml-2 rounded-lg hover:bg-gray-100 transition-colors"
             >
               <ArrowLeft className="w-5 h-5 text-gray-600" />
@@ -49,9 +59,15 @@ export default function AddPropertyPage() {
 
       {/* Form Content */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {error && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-center gap-3 text-red-700 animate-fade-in-up">
+            <AlertCircle className="w-5 h-5 flex-shrink-0" />
+            <p className="text-sm font-medium">{error}</p>
+          </div>
+        )}
+
         <AddPropertyForm onSubmit={handleSubmit} onCancel={handleCancel} />
       </div>
     </div>
   );
 }
-

@@ -89,10 +89,22 @@ export default function PropertyDetailPage() {
     router.push(`/properties/${propertyId}/edit`);
   };
 
-  const handleDelete = () => {
-    if (confirm('Are you sure you want to delete this property?')) {
-      // TODO: Implement delete functionality
-      alert('Delete functionality coming soon!');
+  const handleDelete = async () => {
+    if (window.confirm('Are you sure you want to delete this property? This will remove all associated loans, valuations, and lease records.')) {
+      try {
+        const response = await fetch(`/api/properties/${propertyId}`, {
+          method: 'DELETE',
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || 'Failed to delete property');
+        }
+        router.push('/properties');
+        router.refresh();
+      } catch (error) {
+        console.error('Error deleting property:', error);
+        alert(error instanceof Error ? error.message : 'Failed to delete property');
+      }
     }
   };
 

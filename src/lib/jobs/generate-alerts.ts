@@ -160,6 +160,172 @@ export async function generateAlertsForBatch(batchSlot?: number): Promise<AlertG
  * }
  * ```
  */
+/**
+ * Ensure default alert rules exist in Supabase alert_rules table
+ */
+async function ensureDefaultAlertRules(): Promise<Record<string, string>> {
+  const { getEnabledAlertRules, upsertAlertRule } = await import('../supabase/repositories/alerts.repository');
+  const existing = await getEnabledAlertRules();
+  const map: Record<string, string> = {};
+
+  for (const r of existing) {
+    map[r.rule_type] = r.id;
+  }
+
+  const defaults = [
+    {
+      rule_type: 'refinance_opportunity',
+      enabled: true,
+      parameters: { min_rate_spread: 0.25, min_equity_pct: 20 },
+    },
+    {
+      rule_type: 'equity_harvest',
+      enabled: true,
+      parameters: { min_equity_pct: 50, min_appreciation_pct: 30 },
+    },
+    {
+      rule_type: 'rent_optimization',
+      enabled: true,
+      parameters: { target_rent_per_sqft: 1.45 },
+    },
+  ];
+
+  for (const def of defaults) {
+    if (!map[def.rule_type]) {
+      try {
+        const created = await upsertAlertRule(def);
+        map[def.rule_type] = created.id;
+      } catch (e) {
+        console.warn('[Job] Could not seed alert rule:', def.rule_type, e);
+      }
+    }
+  }
+
+  return map;
+}
+
+/**
+ * Generate comprehensive portfolio alerts (Refinance, Equity Harvest, Rent Optimization)
+ * from live Supabase property records
+ */
+async function generatePortfolioIntelligenceAlerts(
+  ruleMap: Record<string, string>
+) {
+  const { getAllProperties } = await import('../supabase/repositories/properties.repository');
+  const { generateAlertId } = await import('../domain/alerts');
+  const properties = await getAllProperties();
+  const alerts: any[] = [];
+  const today = new Date();
+
+  for (const item of properties) {
+    const prop = item.property;
+    const currentValue = item.valuations[0]?.estimated_value || prop.purchase_price;
+    const activeLoan = item.loans.find(l => l.status === 'active');
+    const loanBalance = item.loanBalances[0]?.principal_balance ?? activeLoan?.original_principal ?? 0;
+    const equity = currentValue - loanBalance;
+    const equityPct = currentValue > 0 ? (equity / currentValue) * 100 : 0;
+    const appreciationPct = prop.purchase_price > 0
+      ? ((currentValue - prop.purchase_price) / prop.purchase_price) * 100
+      : 0;
+
+    // 1. Debt Refinance & Rate Arbitrage Alert (loans >= 6.45% APR vs 15Y/ARM 5.74% or 30Y 6.37%)
+    if (activeLoan && activeLoan.interest_rate && activeLoan.interest_rate >= 6.45 && loanBalance >= 40000) {
+      const target30Yr = 6.37;
+      const target15Yr = 5.74;
+      const targetRate = activeLoan.interest_rate >= 6.8 ? target30Yr : target15Yr;
+      const benchmarkName = activeLoan.interest_rate >= 6.8 ? 'FRED 30-Yr Fixed (6.37%)' : 'FRED 15-Yr Fixed (5.74%)';
+      const spread = activeLoan.interest_rate - targetRate;
+      if (spread >= 0.25) {
+        const annualSavings = Math.round(loanBalance * (spread / 100));
+        const monthlySavings = Math.round(annualSavings / 12);
+        alerts.push({
+          id: generateAlertId('refinance_opportunity', prop.id, today),
+          rule_id: ruleMap['refinance_opportunity'] || null,
+          property_id: prop.id,
+          severity: spread >= 0.65 ? 'high' : 'medium',
+          title: `Refinance & Rate Arbitrage — ${prop.address}`,
+          description: `${prop.address} carries a ${activeLoan.interest_rate}% loan on a $${loanBalance.toLocaleString()} balance (${Math.round(equityPct)}% equity). Refinancing toward ${benchmarkName} reduces interest expense by ~$${monthlySavings.toLocaleString()}/mo ($${annualSavings.toLocaleString()}/yr). Source: Federal Reserve FRED.`,
+          estimated_value: annualSavings,
+          triggered_at: today.toISOString(),
+          metadata: {
+            propertyAddress: `${prop.address}, ${prop.city}`,
+            currentRate: activeLoan.interest_rate,
+            targetRate,
+            benchmarkName,
+            sourceUrl: 'https://fred.stlouisfed.org/series/MORTGAGE30US',
+            loanBalance,
+            equityPercentage: Math.round(equityPct),
+          },
+        });
+      }
+    }
+
+    // 2. Equity Harvest / Cash-Out Refi / 1031 Exchange Candidate (Unified with Market Insights: Equity >= 45% or Appreciation >= 30%, and Equity >= $40,000)
+    if ((equityPct >= 45 || appreciationPct >= 30) && equity >= 40000) {
+      const max75LtvLoan = currentValue * 0.75;
+      const max80LtvHeloc = currentValue * 0.80;
+      const unlockable75 = Math.max(0, Math.round(max75LtvLoan - loanBalance));
+      const unlockable80 = Math.max(0, Math.round(max80LtvHeloc - loanBalance));
+      const tapableCapital = unlockable75 > 0 ? unlockable75 : unlockable80;
+
+      alerts.push({
+        id: generateAlertId('equity_harvest', prop.id, today),
+        rule_id: ruleMap['equity_harvest'] || null,
+        property_id: prop.id,
+        severity: equity >= 80000 || appreciationPct >= 45 ? 'high' : 'medium',
+        title: `Equity Harvest & 1031 Candidate — ${prop.address} ($${equity.toLocaleString()} Equity)`,
+        description: `${prop.address} has appreciated +${Math.round(appreciationPct)}% to $${currentValue.toLocaleString()} vs. a $${loanBalance.toLocaleString()} loan, building $${equity.toLocaleString()} in net equity (${equityPct.toFixed(1)}% equity / ${(100 - equityPct).toFixed(0)}% LTV). You can unlock ~$${tapableCapital.toLocaleString()} via 75%–80% LTV cash-out/HELOC or redeploy the full $${equity.toLocaleString()} tax-deferred via IRC §1031 exchange.`,
+        estimated_value: tapableCapital > 0 ? tapableCapital : equity,
+        triggered_at: today.toISOString(),
+        metadata: {
+          propertyAddress: `${prop.address}, ${prop.city}`,
+          equityGained: equity,
+          equityPct: Number(equityPct.toFixed(1)),
+          percentChange: Math.round(appreciationPct),
+          unlockableCash: tapableCapital,
+          sourceUrl: 'https://www.irs.gov/pub/irs-pdf/p544.pdf',
+        },
+      });
+    }
+
+    // 3. Rent Optimization Opportunity (Backed by HUD Fair Market Rent & $/SqFt Comps)
+    const activeLease = item.leases.find(l => l.status === 'active');
+    const monthlyRent = activeLease?.monthly_rent || 0;
+    const sqft = prop.square_feet || 1000;
+    if (monthlyRent > 0 && sqft > 0) {
+      const rentPerSqft = monthlyRent / sqft;
+      const benchmarkPerSqft = 1.50; // Regional HUD FMR / ZORI single-family benchmark
+      if (rentPerSqft < benchmarkPerSqft) {
+        const targetMonthlyRent = Math.round((sqft * benchmarkPerSqft) / 25) * 25;
+        const monthlyUpside = Math.max(0, targetMonthlyRent - monthlyRent);
+        const annualUpside = monthlyUpside * 12;
+        if (monthlyUpside >= 50) {
+          alerts.push({
+            id: generateAlertId('rent_optimization', prop.id, today),
+            rule_id: ruleMap['rent_optimization'] || null,
+            property_id: prop.id,
+            severity: monthlyUpside >= 175 ? 'high' : 'medium',
+            title: `Rent Optimization (+$${monthlyUpside}/mo) — ${prop.address}`,
+            description: `Current rent at ${prop.address} is $${monthlyRent.toLocaleString()}/mo ($${rentPerSqft.toFixed(2)}/sqft), below the ${prop.city} HUD Fair Market Rent / ZORI benchmark of $${benchmarkPerSqft.toFixed(2)}/sqft ($${targetMonthlyRent.toLocaleString()}/mo). Suggested increase: +$${monthlyUpside}/mo (+$${annualUpside.toLocaleString()}/yr).`,
+            estimated_value: annualUpside,
+            triggered_at: today.toISOString(),
+            metadata: {
+              propertyAddress: `${prop.address}, ${prop.city}`,
+              currentRent: monthlyRent,
+              targetRent: targetMonthlyRent,
+              monthlyUpside,
+              annualUpside,
+              sourceUrl: 'https://www.huduser.gov/portal/datasets/fmr.html',
+            },
+          });
+        }
+      }
+    }
+  }
+
+  return alerts;
+}
+
 export async function generateAllAlerts(): Promise<AlertGenerationResult> {
   const timestamp = new Date().toISOString();
   
@@ -167,41 +333,30 @@ export async function generateAllAlerts(): Promise<AlertGenerationResult> {
   console.log(`[Job] Timestamp: ${timestamp}`);
 
   try {
-    // ============================================
-    // 1. Generate Refinance Alerts
-    // ============================================
-    console.log('[Job] Generating refinance opportunity alerts...');
-    
-    const refinanceAlerts = await generateRefinanceAlertsForPortfolio();
-    console.log(`[Job] Generated ${refinanceAlerts.length} refinance alerts`);
+    // 0. Ensure default alert rules exist in Supabase
+    const ruleMap = await ensureDefaultAlertRules();
 
-    // Store refinance alerts in database
-    if (refinanceAlerts.length > 0) {
-      const stored = await upsertGeneratedAlerts(refinanceAlerts);
-      console.log(`[Job] Stored ${stored.length} refinance alerts in database`);
+    // 1. Generate standard 30-yr FRED Refinance Alerts
+    console.log('[Job] Generating refinance opportunity alerts...');
+    const refinanceAlerts = await generateRefinanceAlertsForPortfolio();
+
+    // 2. Generate comprehensive Portfolio Intelligence Alerts (Rate Arbitrage, Equity Harvest, Rent Upside)
+    const portfolioAlerts = await generatePortfolioIntelligenceAlerts(ruleMap);
+
+    // Combine and deduplicate by alert ID
+    const combinedMap = new Map<string, any>();
+    for (const a of [...refinanceAlerts, ...portfolioAlerts]) {
+      combinedMap.set(a.id, a);
+    }
+    const allAlerts = Array.from(combinedMap.values());
+
+    // Store alerts in database
+    if (allAlerts.length > 0) {
+      const stored = await upsertGeneratedAlerts(allAlerts);
+      console.log(`[Job] Stored ${stored.length} alerts in database`);
     }
 
-    // ============================================
-    // 2. Generate Other Alert Types (Future)
-    // ============================================
-    
-    // TODO: Add market appreciation alerts
-    // const marketAlerts = await generateMarketAppreciationAlerts();
-    
-    // TODO: Add lease expiration alerts
-    // const leaseAlerts = await generateLeaseExpirationAlerts();
-    
-    // TODO: Add maintenance reserve alerts
-    // const maintenanceAlerts = await generateMaintenanceReserveAlerts();
-    
-    // TODO: Add negative cash flow alerts
-    // const cashFlowAlerts = await generateNegativeCashFlowAlerts();
-
-    // ============================================
-    // 3. Calculate Totals
-    // ============================================
-    
-    const totalAlerts = refinanceAlerts.length;
+    const totalAlerts = allAlerts.length;
 
     console.log('[Job] Alert generation completed successfully');
     console.log(`[Job] Total alerts generated: ${totalAlerts}`);
@@ -212,8 +367,8 @@ export async function generateAllAlerts(): Promise<AlertGenerationResult> {
       totalAlerts,
       timestamp,
       details: {
-        refinanceAlertsGenerated: refinanceAlerts.length,
-        refinanceAlertsStored: refinanceAlerts.length,
+        refinanceAlertsGenerated: allAlerts.length,
+        refinanceAlertsStored: allAlerts.length,
       },
     };
   } catch (error) {

@@ -2,11 +2,12 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
-import { Search, PlusCircle, Building2 } from 'lucide-react';
+import { Search, PlusCircle, Building2, Download } from 'lucide-react';
 import { PropertyGridCard } from '@/components/properties';
 import { getAllProperties } from '@/lib/supabase/services/property.service';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import type { Property } from '@/lib/types';
 
 const propertyTypeFilters = [
@@ -14,6 +15,7 @@ const propertyTypeFilters = [
   { value: 'single-family', label: 'Single Family' },
   { value: 'condo', label: 'Condo' },
   { value: 'multi-family', label: 'Multi Family' },
+  { value: 'commercial', label: 'Commercial' },
 ];
 
 export default function PropertiesPage() {
@@ -35,7 +37,8 @@ export default function PropertiesPage() {
     return properties.filter(property => {
       const matchesSearch = searchQuery === '' ||
         property.address.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        property.city.toLowerCase().includes(searchQuery.toLowerCase());
+        property.city.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        property.state.toLowerCase().includes(searchQuery.toLowerCase());
 
       const matchesType = selectedType === 'all' || property.propertyType === selectedType;
 
@@ -43,9 +46,75 @@ export default function PropertiesPage() {
     });
   }, [searchQuery, selectedType, properties]);
 
-  const handleDelete = (id: string) => {
-    // TODO: Implement delete functionality
-    console.log('Delete property:', id);
+  const handleDelete = async (id: string) => {
+    if (typeof window !== 'undefined' && window.confirm('Are you sure you want to delete this property? This will remove associated loans and valuation records.')) {
+      try {
+        const response = await fetch(`/api/properties/${id}`, {
+          method: 'DELETE',
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || 'Failed to delete property');
+        }
+        setProperties(prev => prev.filter(p => p.id !== id));
+      } catch (error) {
+        console.error('Error deleting property:', error);
+        alert(error instanceof Error ? error.message : 'Failed to delete property');
+      }
+    }
+  };
+
+  const handleExportCSV = () => {
+    if (properties.length === 0) return;
+
+    const headers = [
+      'Address',
+      'City',
+      'State',
+      'ZIP',
+      'Type',
+      'Units',
+      'Current Value',
+      'Purchase Price',
+      'Mortgage Balance',
+      'Monthly Rent',
+      'Monthly Expenses',
+      'Mortgage Payment',
+      'Net Cash Flow',
+    ];
+
+    const rows = properties.map(p => {
+      const debt = p.mortgagePayment || 0;
+      const rent = p.monthlyIncome || 0;
+      const exp = p.monthlyExpenses || 0;
+      const net = rent - exp - debt;
+      const units = p.numberOfUnits || p.units?.length || 1;
+
+      return [
+        `"${p.address}"`,
+        `"${p.city}"`,
+        `"${p.state}"`,
+        `"${p.zipCode || ''}"`,
+        `"${p.propertyType}"`,
+        units,
+        p.currentValue,
+        p.purchasePrice,
+        p.mortgageBalance || 0,
+        rent,
+        exp,
+        debt,
+        net,
+      ].join(',');
+    });
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `portfolio_properties_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   if (loading) {
@@ -67,16 +136,26 @@ export default function PropertiesPage() {
             My Properties
           </h1>
           <p className="text-gray-600 mt-1">
-            Manage and track your real estate portfolio
+            Manage and track your real estate portfolio ({properties.length} active assets)
           </p>
         </div>
-        <Link
-          href="/properties/add"
-          className="bg-blue-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-blue-700 transition-all duration-200 flex items-center gap-2 self-start sm:self-auto shadow-sm btn-press"
-        >
-          <PlusCircle className="w-5 h-5" />
-          Add Property
-        </Link>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            onClick={handleExportCSV}
+            className="flex items-center gap-2 border-gray-200 text-gray-700 hover:bg-gray-50 btn-press shadow-sm"
+          >
+            <Download className="w-4 h-4" />
+            Export CSV
+          </Button>
+          <Link
+            href="/properties/add"
+            className="bg-blue-600 text-white px-5 py-2.5 rounded-xl font-medium hover:bg-blue-700 transition-all duration-200 flex items-center gap-2 shadow-sm btn-press"
+          >
+            <PlusCircle className="w-5 h-5" />
+            Add Property
+          </Link>
+        </div>
       </div>
 
       {/* Search and Filters */}
@@ -86,7 +165,7 @@ export default function PropertiesPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
           <Input
             type="text"
-            placeholder="Search by address or city..."
+            placeholder="Search by address, city, or state..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-10 h-11"
@@ -102,7 +181,7 @@ export default function PropertiesPage() {
               className={cn(
                 'px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 btn-press',
                 selectedType === filter.value
-                  ? 'bg-gray-900 text-white'
+                  ? 'bg-gray-900 text-white shadow-xs'
                   : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
               )}
             >

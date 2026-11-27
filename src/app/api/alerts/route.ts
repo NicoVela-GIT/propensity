@@ -29,5 +29,6 @@ export async function GET() {
   }
 }
 
-// Cache for 5 minutes
-export const revalidate = 300;
+// Ensure real-time state when alerts are dismissed or marked read
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;

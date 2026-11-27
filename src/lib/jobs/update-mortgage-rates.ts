@@ -52,7 +52,7 @@ export async function updateMortgageRates(): Promise<RateUpdateResult> {
       updates.push({
         data_type: 'mortgage_rate',
         region_type: 'national',
-        region_code: 'US',
+        region_code: 'US-30YR',
         effective_date: rates.thirtyYear.date.toISOString().split('T')[0],
         value: rates.thirtyYear.rate,
         metadata: {
@@ -69,7 +69,7 @@ export async function updateMortgageRates(): Promise<RateUpdateResult> {
       updates.push({
         data_type: 'mortgage_rate',
         region_type: 'national',
-        region_code: 'US',
+        region_code: 'US-15YR',
         effective_date: rates.fifteenYear.date.toISOString().split('T')[0],
         value: rates.fifteenYear.rate,
         metadata: {
@@ -86,7 +86,7 @@ export async function updateMortgageRates(): Promise<RateUpdateResult> {
       updates.push({
         data_type: 'mortgage_rate',
         region_type: 'national',
-        region_code: 'US',
+        region_code: 'US-5ARM',
         effective_date: rates.fiveOneARM.date.toISOString().split('T')[0],
         value: rates.fiveOneARM.rate,
         metadata: {

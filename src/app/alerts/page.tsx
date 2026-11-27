@@ -1,363 +1,509 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { 
   Bell, 
   Eye, 
   AlertTriangle, 
   DollarSign, 
-  RefreshCw,
-  TrendingUp,
+  RefreshCw, 
+  TrendingUp, 
   Calendar,
-  ChevronRight,
+  X,
+  CheckCircle2,
+  RotateCcw,
+  Sparkles
 } from 'lucide-react';
-import { alerts, getAlertCounts } from '@/lib/data';
-import { Alert } from '@/lib/types';
+import { alerts as fallbackAlerts } from '@/lib/data';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { Badge } from '@/components/ui/badge';
+import type { AlertWithState } from '@/lib/supabase/repositories/alerts.repository';
 
-// KPI Card Component
-function AlertKPICard({
-  title,
-  value,
-  icon,
-  iconBgColor,
-}: {
-  title: string;
-  value: number;
-  icon: React.ReactNode;
-  iconBgColor: string;
-}) {
-  return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-gray-500 mb-1">{title}</p>
-          <p className="text-3xl font-bold text-gray-900">{value}</p>
-        </div>
-        <div className={cn('p-3 rounded-xl', iconBgColor)}>
-          {icon}
-        </div>
-      </div>
-    </div>
-  );
+const DISMISSED_STORAGE_KEY = 'propensity_dismissed_alert_ids';
+const READ_STORAGE_KEY = 'propensity_read_alert_ids';
+
+// Map fallback static alerts to AlertWithState shape
+function mapFallbackAlerts(): AlertWithState[] {
+  return fallbackAlerts.map(a => ({
+    id: a.id,
+    rule_id: a.type,
+    property_id: null,
+    severity: a.priority === 'high' ? 'critical' : a.priority === 'medium' ? 'high' : 'medium',
+    title: a.title,
+    description: a.description,
+    estimated_value: a.estimatedValue || a.equityGained || null,
+    action_deadline: a.actionDeadline ? a.actionDeadline.toISOString() : null,
+    metadata: {
+      equityGained: a.equityGained,
+      percentChange: a.percentChange,
+      propertyAddress: a.propertyAddress,
+    },
+    triggered_at: a.createdAt.toISOString(),
+    created_at: a.createdAt.toISOString(),
+    user_state: {
+      alert_id: a.id,
+      is_read: a.isRead,
+      is_dismissed: false,
+      dismissed_at: null,
+      created_at: a.createdAt.toISOString(),
+      updated_at: a.createdAt.toISOString(),
+    },
+  }));
 }
 
-// Enhanced Alert Card Component
-function AlertCard({ alert, onMarkRead }: { alert: Alert; onMarkRead?: (id: string) => void }) {
-  const priorityColors = {
-    high: 'bg-red-100 text-red-700',
-    medium: 'bg-yellow-100 text-yellow-700',
-    low: 'bg-blue-100 text-blue-700',
-  };
-
-  const iconMap: Record<string, React.ReactNode> = {
-    'value-surge': <TrendingUp className="w-6 h-6 text-green-600" />,
-    'refinance': <RefreshCw className="w-6 h-6 text-blue-600" />,
-    'rent-increase': <DollarSign className="w-6 h-6 text-yellow-600" />,
-    'opportunity': <Bell className="w-6 h-6 text-purple-600" />,
-    'alert': <AlertTriangle className="w-6 h-6 text-red-600" />,
-  };
-
-  return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 hover:shadow-md transition-shadow">
-      {/* Header */}
-      <div className="flex items-start gap-4 mb-4">
-        <div className="p-3 bg-gray-50 rounded-xl flex-shrink-0">
-          {iconMap[alert.type] || <Bell className="w-6 h-6 text-gray-600" />}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-3">
-            <h3 className="text-lg font-semibold text-gray-900">
-              {alert.title}
-            </h3>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <span className={cn(
-                'px-2.5 py-1 rounded-md text-xs font-semibold',
-                priorityColors[alert.priority]
-              )}>
-                {alert.priority.charAt(0).toUpperCase() + alert.priority.slice(1)}
-              </span>
-              {!alert.isRead && (
-                <div className="w-2.5 h-2.5 bg-blue-500 rounded-full" title="Unread" />
-              )}
-              <button
-                onClick={() => onMarkRead?.(alert.id)}
-                className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-                title="Mark as read"
-              >
-                <Eye className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-          <p className="text-gray-600 mt-1">{alert.description}</p>
-          
-          {/* Date */}
-          <div className="flex items-center gap-1.5 text-gray-500 mt-2">
-            <Calendar className="w-4 h-4" />
-            <span className="text-sm">
-              {format(new Date(alert.createdAt), 'MMM d, yyyy')}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Value Highlight Box */}
-      {alert.equityGained && (
-        <div className="bg-green-50 rounded-xl p-4 border border-green-100 mb-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <TrendingUp className="w-5 h-5 text-green-600" />
-              <div>
-                <p className="text-2xl font-bold text-green-600">
-                  ${alert.equityGained.toLocaleString()}
-                </p>
-                <p className="text-sm text-green-700">
-                  {alert.type === 'value-surge' ? 'Equity Gained' : 
-                   alert.type === 'refinance' ? 'Annual Savings' : 
-                   'Potential Value'}
-                </p>
-              </div>
-            </div>
-            {alert.percentChange && (
-              <span className="px-3 py-1.5 bg-green-100 text-green-700 rounded-lg text-sm font-semibold">
-                {alert.percentChange >= 0 ? '+' : ''}{alert.percentChange}% change
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Action Deadline Warning */}
-      {alert.actionDeadline && (
-        <div className="bg-yellow-50 rounded-lg px-4 py-3 border border-yellow-100 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-yellow-600 flex-shrink-0" />
-          <span className="text-sm font-medium text-yellow-700">
-            Action needed by {format(new Date(alert.actionDeadline), 'MMM d, yyyy')}
-          </span>
-        </div>
-      )}
-
-      {/* View Details Link */}
-      <button className="flex items-center gap-1 text-blue-600 font-medium hover:text-blue-700 mt-4 transition-colors">
-        View Details
-        <ChevronRight className="w-4 h-4" />
-      </button>
-    </div>
-  );
-}
-
-// Filter Tab Component
-function FilterTab({
-  label,
-  count,
-  isActive,
-  onClick,
-}: {
-  label: string;
-  count?: number;
-  isActive: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200',
-        isActive
-          ? 'bg-gray-900 text-white'
-          : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
-      )}
-    >
-      {label}
-      {count !== undefined && (
-        <span className={cn(
-          'px-2 py-0.5 rounded-full text-xs font-bold',
-          isActive ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
-        )}>
-          {count}
-        </span>
-      )}
-    </button>
-  );
-}
+import { useAuth } from '@/components/auth/AuthProvider';
+import { getAllProperties } from '@/lib/supabase/services/property.service';
+import { getActiveAlerts } from '@/lib/supabase/repositories/alerts.repository';
+import { generateAllAlerts } from '@/lib/jobs/generate-alerts';
 
 export default function AlertsPage() {
-  const [activeTab, setActiveTab] = useState<'all' | 'unread' | 'urgent' | 'read'>('all');
-  const [priorityFilter, setPriorityFilter] = useState('all');
-  const [typeFilter, setTypeFilter] = useState('all');
+  const { user } = useAuth();
+  const [alerts, setAlerts] = useState<AlertWithState[]>([]);
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
+  const [readIds, setReadIds] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [activeTab, setActiveTab] = useState<'all' | 'unread' | 'urgent' | 'read' | 'dismissed'>('all');
+  const [severityFilter, setSeverityFilter] = useState('all');
 
-  const counts = getAlertCounts();
+  // Load persisted user state from localStorage on client mount
+  useEffect(() => {
+    try {
+      const storedDismissed = localStorage.getItem(DISMISSED_STORAGE_KEY);
+      if (storedDismissed) {
+        setDismissedIds(new Set(JSON.parse(storedDismissed)));
+      }
+      const storedRead = localStorage.getItem(READ_STORAGE_KEY);
+      if (storedRead) {
+        setReadIds(new Set(JSON.parse(storedRead)));
+      }
+    } catch (e) {
+      console.warn('Could not read alert state from localStorage', e);
+    }
+  }, []);
 
-  // Filter alerts based on active tab and filters
-  const filteredAlerts = useMemo(() => {
-    return alerts.filter(alert => {
-      // Tab filter
-      if (activeTab === 'unread' && alert.isRead) return false;
-      if (activeTab === 'read' && !alert.isRead) return false;
-      if (activeTab === 'urgent' && alert.priority !== 'high') return false;
+  const fetchAlerts = useCallback(async () => {
+    try {
+      // If not signed in (Beta Demo Mode), show alerts for the 3 fictional sample properties
+      if (!user) {
+        setAlerts(mapFallbackAlerts());
+        setLoading(false);
+        return;
+      }
 
-      // Priority filter
-      if (priorityFilter !== 'all' && alert.priority !== priorityFilter) return false;
+      const [userProps, allDbAlerts] = await Promise.all([
+        getAllProperties(),
+        getActiveAlerts(),
+      ]);
+      const ownedIds = new Set(userProps.map((p: { id: string }) => p.id));
 
-      // Type filter
-      if (typeFilter !== 'all' && alert.type !== typeFilter) return false;
+      const filtered = allDbAlerts.filter(
+        (a: AlertWithState) => a.property_id && ownedIds.has(a.property_id)
+      );
+      setAlerts(filtered);
+    } catch (err) {
+      console.error('Error fetching alerts:', err);
+      setAlerts(!user ? mapFallbackAlerts() : []);
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    fetchAlerts();
+  }, [fetchAlerts]);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      // Trigger live generation job using authenticated session
+      await generateAllAlerts();
+      // Re-fetch active alerts
+      await fetchAlerts();
+    } catch (error) {
+      console.error('Error triggering alert generation:', error);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const handleMarkRead = async (id: string) => {
+    setReadIds(prev => {
+      const updated = new Set(prev).add(id);
+      try {
+        localStorage.setItem(READ_STORAGE_KEY, JSON.stringify(Array.from(updated)));
+      } catch (e) {
+        console.warn('Failed to save read alerts to localStorage', e);
+      }
+      return updated;
+    });
+
+    try {
+      await fetch(`/api/alerts/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'mark_read' }),
+      });
+    } catch (error) {
+      console.error('Failed to mark alert as read on server:', error);
+    }
+  };
+
+  const handleDismiss = async (id: string) => {
+    setDismissedIds(prev => {
+      const updated = new Set(prev).add(id);
+      try {
+        localStorage.setItem(DISMISSED_STORAGE_KEY, JSON.stringify(Array.from(updated)));
+      } catch (e) {
+        console.warn('Failed to save dismissed alerts to localStorage', e);
+      }
+      return updated;
+    });
+
+    try {
+      await fetch(`/api/alerts/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'dismiss' }),
+      });
+    } catch (error) {
+      console.error('Failed to dismiss alert on server:', error);
+    }
+  };
+
+  const handleRestore = async (id: string) => {
+    setDismissedIds(prev => {
+      const updated = new Set(prev);
+      updated.delete(id);
+      try {
+        localStorage.setItem(DISMISSED_STORAGE_KEY, JSON.stringify(Array.from(updated)));
+      } catch (e) {
+        console.warn('Failed to save restored alert to localStorage', e);
+      }
+      return updated;
+    });
+
+    try {
+      await fetch(`/api/alerts/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'undismiss' }),
+      });
+    } catch (error) {
+      console.error('Failed to undismiss alert on server:', error);
+    }
+  };
+
+  // Merge server alerts with client-persisted read and dismissed states
+  const processedAlerts = useMemo(() => {
+    return alerts.map(alert => {
+      const isDismissed = dismissedIds.has(alert.id) || alert.user_state?.is_dismissed;
+      const isRead = readIds.has(alert.id) || alert.user_state?.is_read;
+
+      return {
+        ...alert,
+        user_state: {
+          alert_id: alert.id,
+          is_read: !!isRead,
+          is_dismissed: !!isDismissed,
+          dismissed_at: alert.user_state?.dismissed_at || null,
+          created_at: alert.user_state?.created_at || alert.created_at,
+          updated_at: alert.user_state?.updated_at || alert.created_at,
+        },
+      };
+    });
+  }, [alerts, dismissedIds, readIds]);
+
+  // Active (non-dismissed) alerts
+  const activeAlerts = useMemo(() => {
+    return processedAlerts.filter(a => !a.user_state?.is_dismissed);
+  }, [processedAlerts]);
+
+  // Dismissed alerts
+  const dismissedAlertsList = useMemo(() => {
+    return processedAlerts.filter(a => a.user_state?.is_dismissed);
+  }, [processedAlerts]);
+
+  // KPI Calculations
+  const counts = useMemo(() => {
+    const total = activeAlerts.length;
+    const unread = activeAlerts.filter(a => !a.user_state?.is_read).length;
+    const urgent = activeAlerts.filter(a => a.severity === 'critical' || a.severity === 'high').length;
+    const read = activeAlerts.filter(a => !!a.user_state?.is_read).length;
+    const dismissed = dismissedAlertsList.length;
+    const totalPotentialSavings = activeAlerts.reduce((sum, a) => sum + (a.estimated_value || 0), 0);
+
+    return { total, unread, urgent, read, dismissed, totalPotentialSavings };
+  }, [activeAlerts, dismissedAlertsList]);
+
+  // Filter alerts based on active tab and severity
+  const visibleAlerts = useMemo(() => {
+    if (activeTab === 'dismissed') {
+      return dismissedAlertsList;
+    }
+
+    return activeAlerts.filter(alert => {
+      const isRead = !!alert.user_state?.is_read;
+
+      if (activeTab === 'unread' && isRead) return false;
+      if (activeTab === 'read' && !isRead) return false;
+      if (activeTab === 'urgent' && alert.severity !== 'critical' && alert.severity !== 'high') return false;
+
+      if (severityFilter !== 'all' && alert.severity !== severityFilter) return false;
 
       return true;
     });
-  }, [activeTab, priorityFilter, typeFilter]);
-
-  const handleMarkRead = (id: string) => {
-    // TODO: Update alert read status
-    console.log('Mark as read:', id);
-  };
-
-  const handleRefresh = () => {
-    // TODO: Refresh alerts from API
-    console.log('Refreshing alerts...');
-  };
+  }, [activeAlerts, dismissedAlertsList, activeTab, severityFilter]);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8 animate-fade-in-up">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 animate-fade-in-up">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-            Investment Alerts
+            Investment & Portfolio Alerts
           </h1>
-          <p className="text-gray-600 mt-1">
-            Stay informed about market opportunities and property updates
+          <p className="text-gray-600 mt-1 text-sm">
+            Automated signals for refinance opportunities, rate movements, and equity triggers
           </p>
         </div>
-        <button
-          onClick={handleRefresh}
-          className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-colors btn-press self-start sm:self-auto"
-        >
-          <RefreshCw className="w-4 h-4" />
-          Refresh
-        </button>
-      </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div className="animate-fade-in-up stagger-1">
-          <AlertKPICard
-            title="Total Alerts"
-            value={counts.total}
-            icon={<Bell className="w-6 h-6 text-white" />}
-            iconBgColor="bg-blue-500"
-          />
-        </div>
-        <div className="animate-fade-in-up stagger-2">
-          <AlertKPICard
-            title="Unread"
-            value={counts.unread}
-            icon={<Eye className="w-6 h-6 text-white" />}
-            iconBgColor="bg-green-500"
-          />
-        </div>
-        <div className="animate-fade-in-up stagger-3">
-          <AlertKPICard
-            title="High Priority"
-            value={counts.highPriority}
-            icon={<AlertTriangle className="w-6 h-6 text-white" />}
-            iconBgColor="bg-red-500"
-          />
-        </div>
-        <div className="animate-fade-in-up stagger-4">
-          <AlertKPICard
-            title="Opportunities"
-            value={counts.opportunities}
-            icon={<DollarSign className="w-6 h-6 text-white" />}
-            iconBgColor="bg-yellow-500"
-          />
+        {/* Action Controls & Relocated Identified Value Pill */}
+        <div className="flex items-center gap-3 self-start md:self-auto flex-wrap">
+          {counts.totalPotentialSavings > 0 && (
+            <div className="flex items-center gap-2.5 px-4 py-2 bg-emerald-50 border border-emerald-200/80 rounded-xl shadow-xs">
+              <div className="p-1.5 bg-emerald-600 text-white rounded-lg">
+                <DollarSign className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">Identified Value</p>
+                <p className="text-base font-extrabold text-emerald-900 leading-tight">
+                  +${counts.totalPotentialSavings.toLocaleString()}
+                  <span className="text-xs font-normal text-emerald-700 ml-1">/yr</span>
+                </p>
+              </div>
+            </div>
+          )}
+
+          <button
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className="flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-gray-700 font-medium hover:bg-gray-50 transition-colors btn-press shadow-sm"
+          >
+            <RefreshCw className={cn('w-4 h-4', refreshing && 'animate-spin text-blue-600')} />
+            {refreshing ? 'Scanning...' : 'Refresh & Scan'}
+          </button>
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 animate-fade-in-up" style={{ animationDelay: '200ms' }}>
-        {/* Tab Filters */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-200 pb-4 animate-fade-in-up">
+        {/* Filter Tabs with Live Pill Badges */}
         <div className="flex items-center gap-2 flex-wrap">
-          <FilterTab
-            label="All"
-            count={counts.total}
-            isActive={activeTab === 'all'}
-            onClick={() => setActiveTab('all')}
-          />
-          <FilterTab
-            label="Unread"
-            count={counts.unread}
-            isActive={activeTab === 'unread'}
-            onClick={() => setActiveTab('unread')}
-          />
-          <FilterTab
-            label="Urgent"
-            count={counts.highPriority}
-            isActive={activeTab === 'urgent'}
-            onClick={() => setActiveTab('urgent')}
-          />
-          <FilterTab
-            label="Read"
-            isActive={activeTab === 'read'}
-            onClick={() => setActiveTab('read')}
-          />
-        </div>
-
-        {/* Dropdown Filters */}
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-gray-500 hidden sm:inline">Filter:</span>
-          <select
-            value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value)}
-            className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="all">All Priority</option>
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
-          </select>
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="all">All Types</option>
-            <option value="value-surge">Value Surge</option>
-            <option value="refinance">Refinance</option>
-            <option value="rent-increase">Rent Increase</option>
-            <option value="opportunity">Opportunity</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Alerts List */}
-      <div className="space-y-4">
-        {filteredAlerts.length > 0 ? (
-          filteredAlerts.map((alert, index) => (
-            <div
-              key={alert.id}
-              className="animate-fade-in-up"
-              style={{ animationDelay: `${(index + 3) * 50}ms` }}
+          {[
+            { key: 'all', label: 'All Alerts', count: counts.total },
+            { key: 'unread', label: 'Unread', count: counts.unread },
+            { key: 'urgent', label: 'High Priority', count: counts.urgent },
+            { key: 'read', label: 'Reviewed', count: counts.read },
+            { key: 'dismissed', label: 'Dismissed', count: counts.dismissed },
+          ].map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key as any)}
+              className={cn(
+                'flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all duration-200 btn-press',
+                activeTab === tab.key
+                  ? 'bg-gray-900 text-white shadow-xs'
+                  : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
+              )}
             >
-              <AlertCard alert={alert} onMarkRead={handleMarkRead} />
-            </div>
-          ))
-        ) : (
-          <div className="text-center py-12 animate-fade-in-up">
-            <div className="bg-gray-100 p-4 rounded-full w-fit mx-auto mb-4">
-              <Bell className="w-8 h-8 text-gray-400" />
-            </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">
-              No alerts found
-            </h3>
-            <p className="text-gray-600">
-              {activeTab !== 'all' || priorityFilter !== 'all' || typeFilter !== 'all'
-                ? 'Try adjusting your filters.'
-                : "You're all caught up! No new alerts at this time."}
-            </p>
+              {tab.label}
+              {tab.count !== undefined && (
+                <span className={cn(
+                  'px-2 py-0.5 rounded-full text-xs font-bold',
+                  activeTab === tab.key ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
+                )}>
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* Dropdown Severity Filter */}
+        {activeTab !== 'dismissed' && (
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <span className="text-xs font-medium text-gray-500">Severity:</span>
+            <select
+              value={severityFilter}
+              onChange={(e) => setSeverityFilter(e.target.value)}
+              className="px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="all">All Severities</option>
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
           </div>
         )}
       </div>
+
+      {/* Alerts List */}
+      {loading ? (
+        <div className="text-center py-20 bg-white rounded-xl border border-gray-100 shadow-xs">
+          <RefreshCw className="w-8 h-8 text-blue-500 animate-spin mx-auto mb-3" />
+          <p className="text-gray-600 text-sm">Loading alerts...</p>
+        </div>
+      ) : visibleAlerts.length > 0 ? (
+        <div className="space-y-3.5">
+          {visibleAlerts.map((alert) => {
+            const isUnread = !alert.user_state?.is_read;
+            const isCritical = alert.severity === 'critical' || alert.severity === 'high';
+            const isDismissed = !!alert.user_state?.is_dismissed;
+
+            return (
+              <div
+                key={alert.id}
+                className={cn(
+                  'bg-white rounded-xl border p-5 shadow-xs hover:shadow-sm transition-all duration-200',
+                  isUnread && !isDismissed ? 'border-blue-200 ring-1 ring-blue-100' : 'border-gray-100',
+                  isDismissed && 'opacity-65 bg-gray-50/60'
+                )}
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3.5 flex-1 min-w-0">
+                    <div className={cn(
+                      'p-2.5 rounded-xl flex-shrink-0',
+                      isCritical ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600'
+                    )}>
+                      {isCritical ? (
+                        <AlertTriangle className="w-5 h-5" />
+                      ) : (
+                        <TrendingUp className="w-5 h-5" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap mb-1">
+                        <h3 className="text-base font-semibold text-gray-900">
+                          {alert.title}
+                        </h3>
+                        <Badge
+                          variant={isCritical ? 'destructive' : 'secondary'}
+                          className="capitalize text-xs"
+                        >
+                          {alert.severity}
+                        </Badge>
+                        {isUnread && !isDismissed && (
+                          <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-semibold rounded-md">
+                            New
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-sm text-gray-600 mb-3 leading-relaxed">
+                        {alert.description}
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-4 text-xs text-gray-500">
+                        <div className="flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5" />
+                          <span>
+                            {new Date(alert.triggered_at).toLocaleDateString(undefined, {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </div>
+                        {alert.action_deadline && (
+                          <div className="flex items-center gap-1.5 text-orange-600 font-medium">
+                            <AlertTriangle className="w-3.5 h-3.5" />
+                            <span>
+                              Deadline: {new Date(alert.action_deadline).toLocaleDateString()}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right side actions & value */}
+                  <div className="flex flex-col items-end gap-3 flex-shrink-0">
+                    <div className="flex items-center gap-1">
+                      {isDismissed ? (
+                        <button
+                          onClick={() => handleRestore(alert.id)}
+                          className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                          title="Restore alert"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          Restore
+                        </button>
+                      ) : (
+                        <>
+                          {isUnread && (
+                            <button
+                              onClick={() => handleMarkRead(alert.id)}
+                              className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                              title="Mark as read"
+                            >
+                              <CheckCircle2 className="w-4 h-4" />
+                            </button>
+                          )}
+                          <button
+                            onClick={() => handleDismiss(alert.id)}
+                            className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Dismiss alert"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+
+                    {alert.estimated_value && (
+                      <div className="bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-100 text-right">
+                        <p className="text-[10px] text-emerald-700 font-bold uppercase">Upside</p>
+                        <p className="text-sm font-extrabold text-emerald-800">
+                          +${alert.estimated_value.toLocaleString()}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="text-center py-16 bg-white rounded-xl border border-gray-100 shadow-xs animate-fade-in-up">
+          <div className="bg-gray-100 p-4 rounded-full w-fit mx-auto mb-4">
+            <CheckCircle2 className="w-8 h-8 text-emerald-600" />
+          </div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-1">
+            {activeTab === 'dismissed' ? 'No dismissed alerts' : 'No alerts matching this filter'}
+          </h3>
+          <p className="text-gray-500 text-sm max-w-md mx-auto mb-5">
+            {activeTab === 'dismissed'
+              ? 'Alerts you dismiss will appear here so you can review or restore them at any time.'
+              : activeTab !== 'all' || severityFilter !== 'all'
+              ? 'Try adjusting your filters or checking other tabs.'
+              : 'All active alerts have been reviewed or dismissed. Your portfolio is up to date.'}
+          </p>
+          {activeTab !== 'all' && (
+            <button
+              onClick={() => {
+                setActiveTab('all');
+                setSeverityFilter('all');
+              }}
+              className="px-4 py-2 bg-gray-900 text-white rounded-lg text-xs font-semibold hover:bg-gray-800 transition-colors"
+            >
+              Show All Alerts
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

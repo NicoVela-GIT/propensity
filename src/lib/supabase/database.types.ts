@@ -383,6 +383,7 @@ export type Database = {
           square_feet: number | null
           state: string
           updated_at: string | null
+          user_id?: string | null
           year_built: number | null
           zip_code: string | null
         }
@@ -404,6 +405,7 @@ export type Database = {
           square_feet?: number | null
           state: string
           updated_at?: string | null
+          user_id?: string | null
           year_built?: number | null
           zip_code?: string | null
         }
@@ -425,8 +427,180 @@ export type Database = {
           square_feet?: number | null
           state?: string
           updated_at?: string | null
+          user_id?: string | null
           year_built?: number | null
           zip_code?: string | null
+        }
+        Relationships: []
+      }
+      property_units: {
+        Row: {
+          id: string
+          property_id: string
+          unit_number: string
+          bedrooms: number | null
+          bathrooms: number | null
+          square_feet: number | null
+          monthly_rent: number
+          lease_status: string
+          tenant_name: string | null
+          lease_end_date: string | null
+          notes: string | null
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          property_id: string
+          unit_number: string
+          bedrooms?: number | null
+          bathrooms?: number | null
+          square_feet?: number | null
+          monthly_rent?: number
+          lease_status?: string
+          tenant_name?: string | null
+          lease_end_date?: string | null
+          notes?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          property_id?: string
+          unit_number?: string
+          bedrooms?: number | null
+          bathrooms?: number | null
+          square_feet?: number | null
+          monthly_rent?: number
+          lease_status?: string
+          tenant_name?: string | null
+          lease_end_date?: string | null
+          notes?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      user_settings: {
+        Row: {
+          id: string
+          user_id: string | null
+          theme: string
+          default_market: string
+          refi_spread_threshold: number
+          min_equity_threshold: number
+          currency: string
+          ai_provider: string
+          ai_api_key_encrypted: string | null
+          mcp_endpoint: string | null
+          notifications: Json | null
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id?: string | null
+          theme?: string
+          default_market?: string
+          refi_spread_threshold?: number
+          min_equity_threshold?: number
+          currency?: string
+          ai_provider?: string
+          ai_api_key_encrypted?: string | null
+          mcp_endpoint?: string | null
+          notifications?: Json | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string | null
+          theme?: string
+          default_market?: string
+          refi_spread_threshold?: number
+          min_equity_threshold?: number
+          currency?: string
+          ai_provider?: string
+          ai_api_key_encrypted?: string | null
+          mcp_endpoint?: string | null
+          notifications?: Json | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          id: string
+          user_id: string | null
+          tier: string
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          current_period_start: string | null
+          current_period_end: string | null
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id?: string | null
+          tier?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          current_period_start?: string | null
+          current_period_end?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string | null
+          tier?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          current_period_start?: string | null
+          current_period_end?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      beta_feedback: {
+        Row: {
+          id: string
+          user_id: string | null
+          user_email: string | null
+          user_name: string | null
+          rating: number
+          category: string
+          page_path: string | null
+          message: string
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id?: string | null
+          user_email?: string | null
+          user_name?: string | null
+          rating: number
+          category: string
+          page_path?: string | null
+          message: string
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string | null
+          user_email?: string | null
+          user_name?: string | null
+          rating?: number
+          category?: string
+          page_path?: string | null
+          message?: string
+          created_at?: string | null
         }
         Relationships: []
       }

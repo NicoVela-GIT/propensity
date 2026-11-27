@@ -8,7 +8,7 @@ import {
   Building2,
   PlusCircle,
   TrendingUp,
-  Bell,
+  Settings,
 } from 'lucide-react';
 
 const navItems = [
@@ -16,14 +16,14 @@ const navItems = [
   { name: 'Properties', href: '/properties', icon: Building2 },
   { name: 'Add', href: '/properties/add', icon: PlusCircle, isCenter: true },
   { name: 'Insights', href: '/market', icon: TrendingUp },
-  { name: 'Alerts', href: '/alerts', icon: Bell, badge: 3 },
+  { name: 'Settings', href: '/settings', icon: Settings },
 ];
 
 export default function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 lg:hidden z-50 animate-slide-in-bottom">
+    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 lg:hidden z-30 animate-slide-in-bottom">
       <div className="flex items-center justify-around h-16 px-2 max-w-lg mx-auto">
         {navItems.map((item) => {
           const isActive = pathname === item.href;
@@ -50,19 +50,14 @@ export default function BottomNav() {
               className={cn(
                 'flex flex-col items-center justify-center gap-1 px-3 py-2 rounded-lg transition-all duration-200 relative',
                 isActive
-                  ? 'text-blue-600'
+                  ? 'text-blue-600 font-semibold'
                   : 'text-gray-500 hover:text-gray-700'
               )}
             >
               <div className="relative">
                 <Icon className="w-5 h-5" />
-                {item.badge && (
-                  <span className="absolute -top-1 -right-2 bg-red-500 text-white text-[10px] font-bold min-w-[16px] h-4 flex items-center justify-center rounded-full px-1">
-                    {item.badge}
-                  </span>
-                )}
               </div>
-              <span className="text-xs font-medium">{item.name}</span>
+              <span className="text-xs">{item.name}</span>
               {isActive && (
                 <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 bg-blue-600 rounded-full" />
               )}
@@ -75,4 +70,3 @@ export default function BottomNav() {
     </nav>
   );
 }
-
