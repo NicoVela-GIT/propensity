@@ -110,17 +110,53 @@ export default function SettingsPage() {
       if (savedEmail) setEmail(savedEmail);
     }
 
-    fetch('/api/settings')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data?.success && data.settings) {
-          if (data.settings.defaultMarket) setDefaultMarket(data.settings.defaultMarket);
-          if (data.settings.refiThreshold) setRefiThreshold(data.settings.refiThreshold);
-          if (data.settings.minEquityThreshold) setMinEquityThreshold(data.settings.minEquityThreshold);
-          if (data.settings.currency) setCurrency(data.settings.currency);
+    async function loadUserSettings() {
+      if (user) {
+        try {
+          const { data, error } = await (supabase as any)
+            .from('user_settings')
+            .select('*')
+            .eq('user_id', user.id)
+            .maybeSingle();
+
+          if (!error && data) {
+            if (data.default_market) setDefaultMarket(data.default_market);
+            if (data.refi_spread_threshold !== undefined && data.refi_spread_threshold !== null) {
+              setRefiThreshold(String(data.refi_spread_threshold));
+            }
+            if (data.min_equity_threshold !== undefined && data.min_equity_threshold !== null) {
+              setMinEquityThreshold(String(data.min_equity_threshold));
+            }
+            if (data.currency) setCurrency(data.currency);
+            if (data.ai_provider) setAiProvider(data.ai_provider);
+            if (data.mcp_endpoint) setMcpEndpoint(data.mcp_endpoint);
+            if (data.notifications && typeof data.notifications === 'object') {
+              const n = data.notifications as Record<string, boolean>;
+              if (n.email_digest !== undefined) setEmailDigest(n.email_digest);
+              if (n.refi_alerts !== undefined) setRefiAlerts(n.refi_alerts);
+              if (n.lease_reminders !== undefined) setLeaseReminders(n.lease_reminders);
+              if (n.debt_warnings !== undefined) setDebtMaturityWarnings(n.debt_warnings);
+            }
+          }
+        } catch {
+          // Keep defaults if settings row doesn't exist yet
         }
-      })
-      .catch(() => {});
+      } else {
+        fetch('/api/settings')
+          .then((res) => res.json())
+          .then((data) => {
+            if (data?.success && data.settings) {
+              if (data.settings.defaultMarket) setDefaultMarket(data.settings.defaultMarket);
+              if (data.settings.refiThreshold) setRefiThreshold(data.settings.refiThreshold);
+              if (data.settings.minEquityThreshold) setMinEquityThreshold(data.settings.minEquityThreshold);
+              if (data.settings.currency) setCurrency(data.settings.currency);
+            }
+          })
+          .catch(() => {});
+      }
+    }
+
+    loadUserSettings();
   }, [user, isDemoMode]);
 
   const handleSave = async () => {
@@ -131,7 +167,7 @@ export default function SettingsPage() {
     localStorage.setItem('propensity_company', company);
     localStorage.setItem('propensity_user_email', email);
 
-    // If logged into Supabase Auth, persist profile metadata directly to the user's Supabase Auth record
+    // If logged into Supabase Auth, persist profile metadata AND per-user settings directly via authenticated client
     if (user) {
       try {
         await supabase.auth.updateUser({
@@ -144,28 +180,58 @@ export default function SettingsPage() {
       } catch {
         // Ignore if offline
       }
-    }
 
-    fetch('/api/settings', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        theme,
-        defaultMarket,
-        refiThreshold,
-        minEquityThreshold,
-        currency,
-        aiProvider,
-        mcpEndpoint,
-        apiKey,
-        notifications: {
-          email_digest: emailDigest,
-          refi_alerts: refiAlerts,
-          lease_reminders: leaseReminders,
-          debt_warnings: debtMaturityWarnings,
-        },
-      }),
-    }).catch(() => {});
+      try {
+        const updateData: any = {
+          user_id: user.id,
+          theme: theme || 'light',
+          default_market: defaultMarket || 'Austin, TX',
+          refi_spread_threshold: Number(refiThreshold || 0.75),
+          min_equity_threshold: Number(minEquityThreshold || 25.0),
+          currency: currency || 'USD ($)',
+          ai_provider: aiProvider || 'gemini',
+          mcp_endpoint: mcpEndpoint || 'http://localhost:8000/sse',
+          notifications: {
+            email_digest: emailDigest,
+            refi_alerts: refiAlerts,
+            lease_reminders: leaseReminders,
+            debt_warnings: debtMaturityWarnings,
+          },
+          updated_at: new Date().toISOString(),
+        };
+
+        if (apiKey) {
+          updateData.ai_api_key_encrypted = apiKey;
+        }
+
+        await (supabase as any)
+          .from('user_settings')
+          .upsert(updateData, { onConflict: 'user_id' });
+      } catch {
+        // Ignore if offline
+      }
+    } else {
+      fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          theme,
+          defaultMarket,
+          refiThreshold,
+          minEquityThreshold,
+          currency,
+          aiProvider,
+          mcpEndpoint,
+          apiKey,
+          notifications: {
+            email_digest: emailDigest,
+            refi_alerts: refiAlerts,
+            lease_reminders: leaseReminders,
+            debt_warnings: debtMaturityWarnings,
+          },
+        }),
+      }).catch(() => {});
+    }
 
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 3000);
