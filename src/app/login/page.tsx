@@ -96,6 +96,14 @@ export default function LoginPage() {
     }
   };
 
+  const getAuthRedirectUrl = (path = '/auth/confirm') => {
+    if (typeof window !== 'undefined' && window.location.origin) {
+      return `${window.location.origin}${path}`;
+    }
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://propensity-henna.vercel.app';
+    return `${siteUrl.replace(/\/$/, '')}${path}`;
+  };
+
   const handleResendConfirmation = async () => {
     const cleanEmail = email.trim();
     if (!cleanEmail) {
@@ -109,12 +117,15 @@ export default function LoginPage() {
       const { error: resendErr } = await supabase.auth.resend({
         type: 'signup',
         email: cleanEmail,
+        options: {
+          emailRedirectTo: getAuthRedirectUrl('/auth/confirm'),
+        },
       });
       if (resendErr) {
         setError(resendErr.message);
       } else {
         setInfoMessage(
-          `Fresh confirmation email sent to ${cleanEmail}. Tip: Instead of clicking the link, you can also right-click "Confirm your mail" in the email, copy the link address, and paste it below!`
+          `Confirmation email sent to ${cleanEmail} from Propensity (propensity@pdfsignme.com). If you don't see it within a minute, please check your Spam or Junk folder. Tip: If clicking the link doesn't redirect properly, you can also copy and paste the link below.`
         );
         setShowLinkVerifier(true);
       }
@@ -135,11 +146,15 @@ export default function LoginPage() {
     setError(null);
     setInfoMessage(null);
     try {
-      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(cleanEmail);
+      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo: getAuthRedirectUrl('/auth/confirm?type=recovery'),
+      });
       if (resetErr) {
         setError(resetErr.message);
       } else {
-        setInfoMessage(`Password reset email sent to ${cleanEmail}.`);
+        setInfoMessage(
+          `Password reset email sent to ${cleanEmail} from Propensity (propensity@pdfsignme.com). If you don't see it within a minute, please check your Spam or Junk folder.`
+        );
       }
     } catch (err: any) {
       setError(err?.message || 'Failed to send password reset email.');
@@ -164,6 +179,7 @@ export default function LoginPage() {
           const hashParams = new URLSearchParams(parsed.hash.substring(1));
           const accessToken = hashParams.get('access_token');
           const refreshToken = hashParams.get('refresh_token');
+          const hashType = hashParams.get('type');
           if (accessToken && refreshToken) {
             const { error: sessErr } = await supabase.auth.setSession({
               access_token: accessToken,
@@ -171,7 +187,7 @@ export default function LoginPage() {
             });
             if (sessErr) throw sessErr;
             localStorage.setItem('propensity_demo_mode', 'false');
-            router.push('/');
+            router.push(hashType === 'recovery' ? '/auth/confirm?type=recovery' : '/');
             return;
           }
         }
@@ -188,7 +204,7 @@ export default function LoginPage() {
           });
           if (otpErr) throw otpErr;
           localStorage.setItem('propensity_demo_mode', 'false');
-          router.push('/');
+          router.push(type === 'recovery' ? '/auth/confirm?type=recovery' : '/');
           return;
         }
 
@@ -196,7 +212,7 @@ export default function LoginPage() {
           const { error: codeErr } = await supabase.auth.exchangeCodeForSession(code);
           if (codeErr) throw codeErr;
           localStorage.setItem('propensity_demo_mode', 'false');
-          router.push('/');
+          router.push(type === 'recovery' ? '/auth/confirm?type=recovery' : '/');
           return;
         }
       }
@@ -451,9 +467,14 @@ export default function LoginPage() {
 
             {showLinkVerifier && (
               <div className="mt-3 p-4 bg-gray-50 border border-gray-200 rounded-2xl space-y-3">
-                <p className="text-xs text-gray-600 leading-relaxed">
-                  If clicking <strong>&ldquo;Confirm your mail&rdquo;</strong> in the email didn&apos;t redirect properly, right-click that button in your email, choose <strong>Copy Link Address</strong>, and paste it here:
-                </p>
+                <div className="text-xs text-gray-600 leading-relaxed space-y-1.5">
+                  <p>
+                    <strong>1. Check your Spam or Junk folder:</strong> Confirmation and password reset emails are sent from <strong>Propensity (propensity@pdfsignme.com)</strong>. If you don&apos;t see the email within a minute, check Spam/Junk or click below to resend it.
+                  </p>
+                  <p>
+                    <strong>2. Link didn&apos;t redirect properly?</strong> Right-click the confirmation button in your email, choose <strong>Copy Link Address</strong>, and paste it below:
+                  </p>
+                </div>
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -469,6 +490,17 @@ export default function LoginPage() {
                     className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold rounded-xl text-xs cursor-pointer shrink-0"
                   >
                     {verifyingLink ? 'Verifying...' : 'Verify'}
+                  </button>
+                </div>
+                <div className="pt-1 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={handleResendConfirmation}
+                    disabled={resending}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${resending ? 'animate-spin' : ''}`} />
+                    {resending ? 'Sending fresh email...' : 'Resend Confirmation Email'}
                   </button>
                 </div>
               </div>

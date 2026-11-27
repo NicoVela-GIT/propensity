@@ -50,7 +50,7 @@ export async function POST(request: Request) {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            from: process.env.RESEND_FROM_EMAIL || 'Propensity <onboarding@resend.dev>',
+            from: process.env.RESEND_FROM_EMAIL || 'Propensity <propensity@pdfsignme.com>',
             to: [cleanEmail],
             subject:
               source === 'signup'

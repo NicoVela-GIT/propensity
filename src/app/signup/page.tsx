@@ -32,6 +32,14 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [awaitingVerification, setAwaitingVerification] = useState(false);
 
+  const getAuthRedirectUrl = (path = '/auth/confirm') => {
+    if (typeof window !== 'undefined' && window.location.origin) {
+      return `${window.location.origin}${path}`;
+    }
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://propensity-henna.vercel.app';
+    return `${siteUrl.replace(/\/$/, '')}${path}`;
+  };
+
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -46,6 +54,7 @@ export default function SignupPage() {
         email: cleanEmail,
         password,
         options: {
+          emailRedirectTo: getAuthRedirectUrl('/auth/confirm'),
           data: {
             full_name: cleanName,
             company: cleanCompany,
@@ -103,6 +112,9 @@ export default function SignupPage() {
       await supabase.auth.resend({
         type: 'signup',
         email: email.trim(),
+        options: {
+          emailRedirectTo: getAuthRedirectUrl('/auth/confirm'),
+        },
       });
       setResendSuccess(true);
     } finally {
@@ -133,13 +145,28 @@ export default function SignupPage() {
             <div className="space-y-2">
               <h2 className="text-2xl font-bold text-gray-900">Check your inbox to verify your email</h2>
               <p className="text-sm text-gray-600 leading-relaxed">
-                We sent a confirmation link to <strong className="text-gray-900">{email}</strong>. Click the link in that email to activate your investor workspace.
+                We sent a confirmation link to <strong className="text-gray-900">{email}</strong> from <strong className="text-gray-900">Propensity (propensity@pdfsignme.com)</strong>. Click the link in that email to activate your investor workspace.
               </p>
             </div>
 
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-left space-y-1.5">
+              <p className="text-xs font-bold text-amber-900">
+                Important: Check your Spam or Junk folder
+              </p>
+              <p className="text-xs text-amber-800 leading-relaxed">
+                If you don&apos;t see the email from <strong>propensity@pdfsignme.com</strong> in your primary inbox within a minute, please check your <strong>Spam or Junk folder</strong> and mark it as &ldquo;Not Spam&rdquo; so future refinance and portfolio alerts reach you.
+              </p>
+            </div>
+
+            {resendSuccess && (
+              <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-3 text-xs font-medium">
+                Fresh confirmation email sent to <strong>{email}</strong> from <strong>propensity@pdfsignme.com</strong>. Remember to check your Spam or Junk folder!
+              </div>
+            )}
+
             <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 space-y-3 text-left">
               <p className="text-xs text-gray-600">
-                Didn&apos;t receive the email within a minute? Check your spam folder or request a fresh confirmation link:
+                Still haven&apos;t received it? Request a fresh confirmation link or proceed to Sign In:
               </p>
               <div className="flex flex-col sm:flex-row gap-2.5">
                 <button

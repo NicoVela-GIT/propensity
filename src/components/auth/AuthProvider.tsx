@@ -54,22 +54,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const hashParams = new URLSearchParams(window.location.hash.substring(1));
             const accessToken = hashParams.get('access_token');
             const refreshToken = hashParams.get('refresh_token');
+            const hashType = hashParams.get('type');
             if (accessToken && refreshToken) {
               await supabase.auth.setSession({
                 access_token: accessToken,
                 refresh_token: refreshToken,
               });
               window.history.replaceState({}, document.title, window.location.pathname);
+              if (hashType === 'recovery' && !window.location.pathname.startsWith('/auth/')) {
+                router.replace('/auth/confirm?type=recovery');
+              }
             }
-          } else if (tokenHash && window.location.pathname !== '/auth/confirm') {
+          } else if (tokenHash && !window.location.pathname.startsWith('/auth/')) {
             await supabase.auth.verifyOtp({
               token_hash: tokenHash,
               type,
             });
             window.history.replaceState({}, document.title, window.location.pathname);
-          } else if (code && window.location.pathname !== '/auth/confirm') {
+            if (type === 'recovery') {
+              router.replace('/auth/confirm?type=recovery');
+            }
+          } else if (code && !window.location.pathname.startsWith('/auth/')) {
             await supabase.auth.exchangeCodeForSession(code);
             window.history.replaceState({}, document.title, window.location.pathname);
+            if (type === 'recovery') {
+              router.replace('/auth/confirm?type=recovery');
+            }
           }
         }
 
@@ -96,7 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession);
       setUser(newSession?.user ?? null);
       if (newSession?.user) {
@@ -104,6 +114,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         try {
           localStorage.setItem(DEMO_STORAGE_KEY, 'false');
         } catch {}
+      }
+      if (event === 'PASSWORD_RECOVERY') {
+        router.replace('/auth/confirm?type=recovery');
       }
       setLoading(false);
     });

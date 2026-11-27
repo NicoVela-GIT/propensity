@@ -35,7 +35,7 @@ export async function POST(request: Request) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          from: process.env.RESEND_FROM_EMAIL || 'Propensity Alerts <onboarding@resend.dev>',
+          from: process.env.RESEND_FROM_EMAIL || 'Propensity <propensity@pdfsignme.com>',
           to: [cleanEmail],
           subject: `Propensity Portfolio Digest & Rate Alert (30Y FRED: ${current30Y}%)`,
           html: `
