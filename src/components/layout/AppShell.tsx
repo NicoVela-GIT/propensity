@@ -12,14 +12,18 @@ import {
   Bell,
   MessageSquarePlus,
   Loader2,
+  PanelLeftOpen,
 } from 'lucide-react';
-import { Sidebar } from '@/components/layout';
+import Sidebar, { type SidebarMode } from '@/components/layout/Sidebar';
 import BottomNav from '@/components/layout/BottomNav';
 import AIChatDrawer from '@/components/ai/AIChatDrawer';
 import FeedbackModal from '@/components/feedback/FeedbackModal';
 import FirstLoginOnboardingModal from '@/components/onboarding/FirstLoginOnboardingModal';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { alerts, formatCurrency, portfolioMetrics } from '@/lib/data';
+import { cn } from '@/lib/utils';
+
+const SIDEBAR_MODE_KEY = 'propensity_sidebar_mode';
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -27,11 +31,28 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const { user, isDemoMode, loading, signOut } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const [sidebarMode, setSidebarMode] = useState<SidebarMode>('expanded');
 
   const isAuthRoute =
     pathname === '/login' ||
     pathname === '/signup' ||
     pathname?.startsWith('/auth/');
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(SIDEBAR_MODE_KEY) as SidebarMode | null;
+      if (saved === 'expanded' || saved === 'minimized' || saved === 'hidden') {
+        setSidebarMode(saved);
+      }
+    } catch {}
+  }, []);
+
+  const handleSidebarModeChange = (newMode: SidebarMode) => {
+    setSidebarMode(newMode);
+    try {
+      localStorage.setItem(SIDEBAR_MODE_KEY, newMode);
+    } catch {}
+  };
 
   // Close mobile drawer whenever route changes
   useEffect(() => {
@@ -137,11 +158,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-2xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative z-10 w-72 max-w-[85vw] bg-white h-full shadow-2xl flex flex-col">
+          <div className="relative z-10 w-64 max-w-[85vw] bg-white h-full shadow-2xl flex flex-col">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(false)}
-              className="absolute top-4 right-4 z-20 p-2 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100 cursor-pointer"
+              className="absolute top-3.5 right-3 z-20 p-1.5 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100 cursor-pointer"
               aria-label="Close navigation menu"
             >
               <X className="w-5 h-5" />
@@ -151,24 +172,52 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 alertCount={alerts.length}
                 portfolioValue={formatCurrency(portfolioMetrics.totalValue)}
                 monthlyROI={`${portfolioMetrics.averageROI}%`}
+                mode="expanded"
               />
             </div>
           </div>
         </div>
       )}
 
-      <div className="flex min-h-screen print:block print:min-h-0">
-        {/* Left Sidebar - Persistent on desktop (lg+), hidden in print */}
-        <div className="hidden lg:block print:hidden no-print flex-shrink-0">
+      {/* Desktop Fixed Left Sidebar (Pinned to viewport so it NEVER scrolls out of view) */}
+      {sidebarMode !== 'hidden' && (
+        <div className="hidden lg:block print:hidden no-print fixed inset-y-0 left-0 z-30 h-screen">
           <Sidebar
             alertCount={alerts.length}
             portfolioValue={formatCurrency(portfolioMetrics.totalValue)}
             monthlyROI={`${portfolioMetrics.averageROI}%`}
+            mode={sidebarMode}
+            onModeChange={handleSidebarModeChange}
           />
         </div>
+      )}
 
+      {/* Floating Reopen Button when Desktop Sidebar is Completely Hidden */}
+      {sidebarMode === 'hidden' && (
+        <button
+          type="button"
+          onClick={() => handleSidebarModeChange('expanded')}
+          className="hidden lg:inline-flex print:hidden no-print fixed top-4 left-4 z-40 items-center gap-2 px-3 py-2 rounded-xl bg-white text-gray-800 hover:text-blue-600 border border-gray-200 shadow-md hover:shadow-lg text-xs font-semibold transition-all cursor-pointer"
+          title="Reopen navigation sidebar"
+        >
+          <PanelLeftOpen className="w-4 h-4 text-blue-600" />
+          <span>Menu</span>
+        </button>
+      )}
+
+      <div
+        className={cn(
+          'min-h-screen transition-all duration-200 print:block print:min-h-0 print:ml-0',
+          sidebarMode === 'expanded' && 'lg:ml-64',
+          sidebarMode === 'minimized' && 'lg:ml-18',
+          sidebarMode === 'hidden' && 'lg:ml-0'
+        )}
+      >
         {/* Main Content */}
-        <main className="flex-1 overflow-auto pb-20 lg:pb-0 min-w-0 print:overflow-visible print:pb-0 print:w-full">
+        <main className="w-full pb-20 lg:pb-0 min-w-0 print:overflow-visible print:pb-0 print:w-full">
+          {sidebarMode === 'hidden' && (
+            <div className="hidden lg:block h-10 print:hidden no-print" />
+          )}
           {children}
         </main>
       </div>

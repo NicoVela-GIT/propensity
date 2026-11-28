@@ -160,6 +160,14 @@ export default function AddPropertyForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <fieldset
+        disabled={isDemoReadOnly}
+        aria-disabled={isDemoReadOnly}
+        className={cn(
+          'space-y-6 border-0 p-0 m-0 min-w-0',
+          isDemoReadOnly && 'opacity-75 pointer-events-none select-none'
+        )}
+      >
       {/* Section 1: Property Information */}
       <FormSection
         title="Property Information"
@@ -882,6 +890,7 @@ export default function AddPropertyForm({
           </div>
         </div>
       </FormSection>
+      </fieldset>
 
       {/* Form Actions */}
       {isDemoReadOnly ? (

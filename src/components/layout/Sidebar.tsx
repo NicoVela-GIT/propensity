@@ -11,16 +11,14 @@ import {
   LineChart,
   TrendingUp,
   Bell,
-  DollarSign,
-  BarChart3,
   Settings,
   MessageSquarePlus,
   LogIn,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ChevronLeft,
 } from 'lucide-react';
-import { getAllProperties } from '@/lib/supabase/services/property.service';
-import { convertOldPropertyToNew, calculateWeightedPortfolioROI } from '@/lib/domain';
-import { formatCurrency } from '@/lib/data';
 import { useAuth } from '@/components/auth/AuthProvider';
 import FeedbackModal from '@/components/feedback/FeedbackModal';
 
@@ -30,7 +28,6 @@ const navigation = [
     items: [
       { name: 'Dashboard', href: '/', icon: LayoutDashboard },
       { name: 'Properties', href: '/properties', icon: Building2 },
-      { name: 'Add Property', href: '/properties/add', icon: PlusCircle },
       { name: 'Financial Analysis', href: '/financial', icon: LineChart },
       { name: 'Market Insights', href: '/market', icon: TrendingUp },
     ],
@@ -43,16 +40,20 @@ const navigation = [
   },
 ];
 
+export type SidebarMode = 'expanded' | 'minimized' | 'hidden';
+
 interface SidebarProps {
   alertCount?: number;
   portfolioValue?: string;
   monthlyROI?: string;
+  mode?: SidebarMode;
+  onModeChange?: (mode: SidebarMode) => void;
 }
 
 export default function Sidebar({
   alertCount: initialAlertCount = 2,
-  portfolioValue: initialPortfolioValue = '$2.33M',
-  monthlyROI: initialMonthlyROI = '13%',
+  mode = 'expanded',
+  onModeChange,
 }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -61,6 +62,8 @@ export default function Sidebar({
   const [liveAlertCount, setLiveAlertCount] = useState<number>(initialAlertCount);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [displayName, setDisplayName] = useState('Real Estate Investor');
+
+  const isMinimized = mode === 'minimized';
 
   useEffect(() => {
     let mounted = true;
@@ -99,38 +102,95 @@ export default function Sidebar({
     };
   }, [pathname, user, isDemoMode]);
 
-  const initials = displayName
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase() || 'RE';
+  const initials =
+    displayName
+      .split(' ')
+      .map((part) => part[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || 'RE';
 
   return (
     <>
-      <aside className="w-64 bg-white border-r border-gray-200 flex flex-col h-screen sticky top-0">
-        {/* Brand Header */}
-        <div className="p-6 border-b border-gray-200">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="bg-blue-600 p-2.5 rounded-xl shadow-xs">
-              <Building2 className="w-6 h-6 text-white" />
+      <aside
+        className={cn(
+          'bg-white border-r border-gray-200 flex flex-col h-full select-none transition-all duration-200',
+          isMinimized ? 'w-18' : 'w-64'
+        )}
+      >
+        {/* Brand Header + Collapse/Hide Controls */}
+        <div
+          className={cn(
+            'border-b border-gray-200 flex items-center',
+            isMinimized ? 'p-3 justify-center flex-col gap-2' : 'px-4 py-3.5 justify-between'
+          )}
+        >
+          <Link
+            href="/"
+            className="flex items-center gap-2.5 min-w-0"
+            title="Propensity Dashboard"
+          >
+            <div className="bg-blue-600 p-2 rounded-xl shadow-xs shrink-0">
+              <Building2 className="w-5 h-5 text-white" />
             </div>
-            <div>
-              <h1 className="text-lg font-bold text-gray-900 leading-tight">Propensity</h1>
-              <p className="text-xs text-gray-500 leading-tight">Investment Portfolio</p>
-              <p className="text-xs text-gray-500 leading-tight">Intelligence</p>
-            </div>
+            {!isMinimized && (
+              <div className="truncate">
+                <h1 className="text-base font-bold text-gray-900 leading-tight">Propensity</h1>
+                <p className="text-[11px] text-gray-500 leading-tight truncate">
+                  Portfolio Intelligence
+                </p>
+              </div>
+            )}
           </Link>
+
+          {onModeChange && (
+            <div className="flex items-center gap-1 shrink-0">
+              {isMinimized ? (
+                <button
+                  type="button"
+                  onClick={() => onModeChange('expanded')}
+                  className="p-1.5 rounded-lg text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+                  title="Expand sidebar"
+                  aria-label="Expand sidebar"
+                >
+                  <PanelLeftOpen className="w-4 h-4" />
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onModeChange('minimized')}
+                    className="p-1.5 rounded-lg text-gray-400 hover:text-gray-800 hover:bg-gray-100 transition-colors cursor-pointer"
+                    title="Minimize to icon bar"
+                    aria-label="Minimize to icon bar"
+                  >
+                    <PanelLeftClose className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onModeChange('hidden')}
+                    className="p-1.5 rounded-lg text-gray-400 hover:text-gray-800 hover:bg-gray-100 transition-colors cursor-pointer"
+                    title="Hide sidebar completely"
+                    aria-label="Hide sidebar completely"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-6 overflow-y-auto">
+        {/* Navigation Links (Compact layout so everything fits without scrolling) */}
+        <nav className="flex-1 px-3 py-3 space-y-4 overflow-y-auto">
           {navigation.map((section) => (
             <div key={section.section}>
-              <p className="text-xs font-semibold text-gray-400 mb-3 tracking-wide">
-                {section.section}
-              </p>
-              <div className="space-y-1">
+              {!isMinimized && (
+                <p className="px-2 text-[10px] font-bold text-gray-400 mb-1.5 tracking-wider uppercase">
+                  {section.section}
+                </p>
+              )}
+              <div className="space-y-0.5">
                 {section.items.map((item) => {
                   const isActive = pathname === item.href;
                   const Icon = item.icon;
@@ -138,15 +198,24 @@ export default function Sidebar({
                     <Link
                       key={item.name}
                       href={item.href}
+                      title={item.name}
                       className={cn(
-                        'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200',
+                        'flex items-center rounded-xl text-sm font-medium transition-all duration-150',
+                        isMinimized
+                          ? 'justify-center p-2.5'
+                          : 'gap-3 px-3 py-2',
                         isActive
                           ? 'bg-blue-50 text-blue-700 font-semibold'
                           : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
                       )}
                     >
-                      <Icon className={cn('w-5 h-5', isActive ? 'text-blue-600' : 'text-gray-400')} />
-                      {item.name}
+                      <Icon
+                        className={cn(
+                          'w-5 h-5 shrink-0',
+                          isActive ? 'text-blue-600' : 'text-gray-400'
+                        )}
+                      />
+                      {!isMinimized && <span className="truncate">{item.name}</span>}
                     </Link>
                   );
                 })}
@@ -155,67 +224,92 @@ export default function Sidebar({
           ))}
 
           {/* Alerts with Badge */}
-          <div>
+          <div className="space-y-1.5">
             <Link
               href="/alerts"
+              title={`Alerts (${liveAlertCount})`}
               className={cn(
-                'flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200',
+                'flex items-center rounded-xl text-sm font-medium transition-all duration-150 relative',
+                isMinimized ? 'justify-center p-2.5' : 'justify-between px-3 py-2',
                 pathname === '/alerts'
                   ? 'bg-blue-50 text-blue-700 font-semibold'
-                  : 'text-gray-600 hover:bg-gray-50'
+                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
               )}
             >
               <div className="flex items-center gap-3">
-                <Bell className={cn('w-5 h-5', pathname === '/alerts' ? 'text-blue-600' : 'text-gray-400')} />
-                Alerts
+                <Bell
+                  className={cn(
+                    'w-5 h-5 shrink-0',
+                    pathname === '/alerts' ? 'text-blue-600' : 'text-gray-400'
+                  )}
+                />
+                {!isMinimized && <span>Alerts</span>}
               </div>
               {liveAlertCount > 0 && (
-                <span className="bg-emerald-500 text-white text-xs font-bold min-w-[20px] h-5 flex items-center justify-center rounded-full px-1.5 shadow-2xs">
+                <span
+                  className={cn(
+                    'bg-emerald-500 text-white text-[11px] font-bold flex items-center justify-center rounded-full shadow-2xs',
+                    isMinimized
+                      ? 'absolute top-1 right-1.5 min-w-[16px] h-4 px-1 text-[10px]'
+                      : 'min-w-[20px] h-5 px-1.5'
+                  )}
+                >
                   {liveAlertCount}
                 </span>
               )}
             </Link>
-          </div>
 
-          {/* Beta Feedback Action */}
-          <div className="pt-2">
+            {/* Beta Feedback Action */}
             <button
               type="button"
               onClick={() => setIsFeedbackOpen(true)}
-              className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/80 transition-all cursor-pointer"
+              title="Give Beta Feedback"
+              className={cn(
+                'w-full flex items-center rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/80 transition-all cursor-pointer',
+                isMinimized ? 'justify-center p-2.5' : 'justify-between px-3 py-2'
+              )}
             >
               <span className="flex items-center gap-2">
-                <MessageSquarePlus className="w-4 h-4 text-indigo-600" />
-                Give Beta Feedback
+                <MessageSquarePlus className="w-4 h-4 text-indigo-600 shrink-0" />
+                {!isMinimized && <span>Give Beta Feedback</span>}
               </span>
-              <span className="text-[10px] uppercase tracking-wider bg-indigo-600 text-white px-1.5 py-0.5 rounded-md">
-                Beta
-              </span>
+              {!isMinimized && (
+                <span className="text-[10px] uppercase tracking-wider bg-indigo-600 text-white px-1.5 py-0.5 rounded-md">
+                  Beta
+                </span>
+              )}
             </button>
           </div>
         </nav>
 
-        {/* User / Auth & Pro Section */}
-        <div className="p-4 border-t border-gray-200 space-y-2">
+        {/* User / Auth & Pro Footer Section */}
+        <div className="p-3 border-t border-gray-200 space-y-1.5">
           <Link
             href="/pro"
-            className="bg-gray-50 hover:bg-blue-50/70 rounded-xl p-2.5 flex items-center justify-between transition-all duration-200 group border border-transparent hover:border-blue-200 shadow-2xs btn-press"
+            className={cn(
+              'bg-gray-50 hover:bg-blue-50/70 rounded-xl flex items-center transition-all duration-200 group border border-transparent hover:border-blue-200 shadow-2xs btn-press',
+              isMinimized ? 'p-2 justify-center' : 'p-2 justify-between'
+            )}
             title="Explore Propensity Pro Features"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="bg-gray-700 group-hover:bg-blue-600 text-white text-xs font-bold w-8 h-8 flex items-center justify-center rounded-lg transition-colors flex-shrink-0">
+              <div className="bg-gray-700 group-hover:bg-blue-600 text-white text-xs font-bold w-8 h-8 flex items-center justify-center rounded-lg transition-colors shrink-0">
                 {initials}
               </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-gray-900 truncate">{displayName}</p>
-                <p className="text-[11px] text-gray-500 group-hover:text-blue-600 transition-colors">
-                  {user ? 'Authenticated' : 'Pro Tier Preview'}
-                </p>
-              </div>
+              {!isMinimized && (
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-gray-900 truncate">{displayName}</p>
+                  <p className="text-[11px] text-gray-500 group-hover:text-blue-600 transition-colors">
+                    {user ? 'Authenticated' : 'Pro Tier Preview'}
+                  </p>
+                </div>
+              )}
             </div>
-            <span className="bg-yellow-400 text-yellow-950 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow-2xs group-hover:scale-105 transition-transform flex-shrink-0">
-              PRO
-            </span>
+            {!isMinimized && (
+              <span className="bg-yellow-400 text-yellow-950 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow-2xs group-hover:scale-105 transition-transform shrink-0">
+                PRO
+              </span>
+            )}
           </Link>
 
           {user || isDemoMode ? (
@@ -225,18 +319,23 @@ export default function Sidebar({
                 await signOut();
                 router.push('/login');
               }}
-              className="w-full flex items-center justify-center gap-1.5 text-xs font-medium text-gray-500 hover:text-gray-900 py-1.5 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+              title={user ? 'Sign Out' : 'Exit Demo / Sign In'}
+              className={cn(
+                'w-full flex items-center justify-center gap-1.5 text-xs font-medium text-gray-500 hover:text-gray-900 py-1.5 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer',
+                isMinimized && 'p-2'
+              )}
             >
-              <LogOut className="w-3.5 h-3.5" />
-              {user ? 'Sign Out' : 'Exit Demo / Sign In'}
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
+              {!isMinimized && <span>{user ? 'Sign Out' : 'Exit Demo / Sign In'}</span>}
             </button>
           ) : (
             <Link
               href="/login"
+              title="Sign In / Beta Login"
               className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 py-1.5 rounded-lg bg-blue-50/60 hover:bg-blue-50 transition-colors"
             >
-              <LogIn className="w-3.5 h-3.5" />
-              Sign In / Beta Login
+              <LogIn className="w-3.5 h-3.5 shrink-0" />
+              {!isMinimized && <span>Sign In / Beta Login</span>}
             </Link>
           )}
         </div>

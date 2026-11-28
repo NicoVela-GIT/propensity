@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, Fragment } from 'react';
 import {
   TrendingUp,
   Percent,
@@ -13,6 +13,8 @@ import {
   Target,
   BadgeAlert,
   HelpCircle,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -59,6 +61,29 @@ export default function MarketInsightsPage() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'propensity' | 'rates' | 'regional'>('propensity');
   const [selectedMarketKey, setSelectedMarketKey] = useState<string>('all');
+  const [expandedPropIds, setExpandedPropIds] = useState<Set<string>>(new Set());
+
+  const togglePropertyRow = (id: string) => {
+    setExpandedPropIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const allExpanded = properties.length > 0 && expandedPropIds.size === properties.length;
+
+  const toggleExpandAll = () => {
+    if (allExpanded) {
+      setExpandedPropIds(new Set());
+    } else {
+      setExpandedPropIds(new Set(properties.map((p) => p.id)));
+    }
+  };
 
   useEffect(() => {
     Promise.all([
@@ -406,185 +431,343 @@ export default function MarketInsightsPage() {
         ))}
       </div>
 
-      {/* Tab 1: Propensity Matrix */}
+      {/* Tab 1: Propensity Matrix (Compact Heatmap Table + Expandable Detail Cards) */}
       {activeTab === 'propensity' && (
-        <div className="space-y-6 animate-fade-in-up">
-          <div className="bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 p-6 rounded-xl border border-blue-100">
-            <h2 className="text-base font-bold text-gray-900 mb-1 flex items-center gap-2">
-              <Target className="w-5 h-5 text-blue-600" />
-              What is Propensity Scoring?
-            </h2>
-            <p className="text-sm text-gray-600 leading-relaxed max-w-4xl">
-              Propensity modeling evaluates each property in your portfolio against real-time debt markets, equity levels, and rental comps. It flags actionable opportunities to <strong>refinance</strong> to lower monthly obligations, <strong>harvest trapped equity</strong>, or <strong>raise rental rates</strong> to current market norms.
-            </p>
-          </div>
+        <div className="space-y-5 animate-fade-in-up">
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden">
+            {/* Matrix Header Bar */}
+            <div className="p-5 sm:p-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-gray-900 flex items-center gap-2">
+                  <Target className="w-5 h-5 text-blue-600" />
+                  Portfolio Propensity Heatmap Matrix
+                  <MetricInfoTooltip
+                    title="What is Propensity Scoring?"
+                    formula="Evaluates Active Debt vs. FRED + Equity vs. 75% LTV + Rent vs. HUD FMR"
+                    description="Propensity modeling evaluates every property against live Federal Reserve mortgage rates, Fannie Mae 75% LTV refinance limits, and HUD Fair Market Rent benchmarks. Click any row below to inspect the exact dollar math and data source links."
+                  />
+                </h2>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Click any property row to expand its detailed refinance, equity harvest, and rent optimization analysis
+                </p>
+              </div>
 
-          <div className="grid grid-cols-1 gap-4">
-            {propensityAnalysis.map(item => {
-              const p = item.property;
+              <button
+                type="button"
+                onClick={toggleExpandAll}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors cursor-pointer self-start sm:self-auto shrink-0"
+              >
+                {allExpanded ? (
+                  <>
+                    <ChevronUp className="w-3.5 h-3.5" />
+                    Collapse All Details
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="w-3.5 h-3.5" />
+                    Expand All ({propensityAnalysis.length})
+                  </>
+                )}
+              </button>
+            </div>
 
-              return (
-                <div
-                  key={p.id}
-                  className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-shadow"
-                >
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-gray-100">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-lg font-bold text-gray-900">{p.address}</h3>
-                        <Badge variant="secondary" className="capitalize text-xs">
-                          {p.city}, {p.state}
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-gray-500 mt-1">
-                        Current Valuation: <span className="font-semibold text-gray-900">${p.currentValue.toLocaleString()}</span> | 
-                        Mortgage: <span className="font-semibold text-gray-900">${(p.mortgageBalance || 0).toLocaleString()}</span> | 
-                        Equity: <span className="font-semibold text-emerald-600">${item.equity.toLocaleString()} ({item.equityPct.toFixed(0)}%)</span>
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-gray-500 font-medium">Recorded Loan Rate:</span>
-                      <span className="text-sm font-bold text-gray-900 bg-gray-100 px-2.5 py-1 rounded-md">
-                        {item.loanRate.toFixed(2)}%
+            {/* Compact Heatmap Table */}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="bg-gray-50/80 border-b border-gray-200 text-xs uppercase tracking-wider text-gray-500 font-semibold">
+                    <th className="py-3 px-4">Property</th>
+                    <th className="py-3 px-4 text-right">Market Value</th>
+                    <th className="py-3 px-4 text-right">Net Equity (%)</th>
+                    <th className="py-3 px-4 text-right">Loan APR</th>
+                    <th className="py-3 px-4 text-center">
+                      <span className="inline-flex items-center justify-center gap-1">
+                        Refinance Trigger
+                        <MetricInfoTooltip
+                          title="Rate Arbitrage & Refinance Trigger"
+                          formula="Savings ≈ Loan Balance × (Loan APR − FRED Rate)"
+                          description="Flags properties where your existing mortgage rate exceeds current FRED 30Y or 15Y benchmarks by ≥0.50% and equity is at least 20%."
+                        />
                       </span>
-                    </div>
-                  </div>
+                    </th>
+                    <th className="py-3 px-4 text-center">
+                      <span className="inline-flex items-center justify-center gap-1">
+                        Equity Harvest
+                        <MetricInfoTooltip
+                          title="Equity Harvest & IRC §1031 Capacity"
+                          formula="75% Cash-Out = (Market Value × 0.75) − Loan Balance"
+                          description="Flags properties with substantial trapped equity that can be unlocked tax-free via a 75% LTV cash-out refinance or 1031 exchange."
+                        />
+                      </span>
+                    </th>
+                    <th className="py-3 px-4 text-center">
+                      <span className="inline-flex items-center justify-center gap-1">
+                        Rent Optimization
+                        <MetricInfoTooltip
+                          title="HUD Fair Market Rent (FMR) Benchmark"
+                          formula="Target Market Rent = max(HUD Local FMR, 0.85% Value Rule)"
+                          description="Compares your current lease rent against HUD Fair Market Rent benchmarks to quantify monthly upside at lease renewal."
+                          align="right"
+                        />
+                      </span>
+                    </th>
+                    <th className="py-3 px-4 text-right">Analysis</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 tabular-nums">
+                  {propensityAnalysis.map((item) => {
+                    const p = item.property;
+                    const isExpanded = expandedPropIds.has(p.id);
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4">
-                    {/* Refinance Indicator */}
-                    <div className={cn(
-                      'p-4 rounded-xl border flex flex-col justify-between space-y-2.5',
-                      item.refiScore === 'HIGH' ? 'bg-red-50/70 border-red-200' :
-                      item.refiScore === 'MEDIUM' ? 'bg-amber-50/70 border-amber-200' :
-                      'bg-gray-50 border-gray-100'
-                    )}>
-                      <div>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-xs font-bold uppercase tracking-wider text-gray-700 inline-flex items-center gap-1.5">
-                            Refinance Trigger
-                            <MetricInfoTooltip
-                              title="Rate Arbitrage & Refinance Trigger"
-                              formula="Annual Interest Savings ≈ Loan Balance × (Loan APR − FRED Rate)"
-                              description="Flags properties where your existing mortgage rate exceeds current FRED 30Y or 15Y benchmarks by ≥0.50% and equity is at least 20%."
-                            />
-                          </span>
-                          <Badge className={cn(
-                            'text-[10px] font-bold px-2 py-0.5',
-                            item.refiScore === 'HIGH' ? 'bg-red-600 text-white' :
-                            item.refiScore === 'MEDIUM' ? 'bg-amber-600 text-white' :
-                            'bg-gray-200 text-gray-700'
-                          )}>
-                            {item.refiScore}
-                          </Badge>
-                        </div>
-                        <p className="text-[11px] font-semibold text-gray-900 mb-1">{item.refiMetrics}</p>
-                        <p className="text-xs text-gray-700 leading-relaxed">{item.refiAction}</p>
-                      </div>
-                      <div className="pt-2 border-t border-gray-200/60 flex items-center justify-between text-[11px]">
-                        <span className="text-gray-500">Benchmark: FRED Weekly</span>
-                        <a
-                          href="https://fred.stlouisfed.org/series/MORTGAGE30US"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-semibold text-blue-600 hover:underline inline-flex items-center gap-0.5"
+                    return (
+                      <Fragment key={p.id}>
+                        <tr
+                          onClick={() => togglePropertyRow(p.id)}
+                          className={cn(
+                            'cursor-pointer transition-colors',
+                            isExpanded ? 'bg-blue-50/40' : 'hover:bg-gray-50/80'
+                          )}
                         >
-                          Source: FRED MORTGAGE30US
-                          <ArrowUpRight className="w-3 h-3" />
-                        </a>
-                      </div>
-                    </div>
+                          <td className="py-3.5 px-4">
+                            <p className="font-semibold text-gray-900">{p.address}</p>
+                            <span className="text-xs text-gray-500">
+                              {p.city}, {p.state}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 text-right font-semibold text-gray-900">
+                            ${p.currentValue.toLocaleString()}
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            <span className="font-semibold text-emerald-700">
+                              ${item.equity.toLocaleString()}
+                            </span>
+                            <span className="text-xs text-gray-400 ml-1">
+                              ({item.equityPct.toFixed(0)}%)
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 text-right font-mono font-semibold text-gray-800">
+                            {item.loanRate.toFixed(2)}%
+                          </td>
+                          <td className="py-3.5 px-4 text-center">
+                            <Badge
+                              className={cn(
+                                'text-[10px] font-bold px-2.5 py-0.5',
+                                item.refiScore === 'HIGH'
+                                  ? 'bg-red-600 text-white'
+                                  : item.refiScore === 'MEDIUM'
+                                  ? 'bg-amber-600 text-white'
+                                  : 'bg-gray-100 text-gray-600'
+                              )}
+                            >
+                              {item.refiScore}
+                            </Badge>
+                          </td>
+                          <td className="py-3.5 px-4 text-center">
+                            <Badge
+                              className={cn(
+                                'text-[10px] font-bold px-2.5 py-0.5',
+                                item.sellScore === 'HIGH'
+                                  ? 'bg-purple-600 text-white'
+                                  : item.sellScore === 'MEDIUM'
+                                  ? 'bg-blue-600 text-white'
+                                  : 'bg-gray-100 text-gray-600'
+                              )}
+                            >
+                              {item.sellScore}
+                            </Badge>
+                          </td>
+                          <td className="py-3.5 px-4 text-center">
+                            <Badge
+                              className={cn(
+                                'text-[10px] font-bold px-2.5 py-0.5',
+                                item.rentScore === 'HIGH'
+                                  ? 'bg-emerald-600 text-white'
+                                  : item.rentScore === 'MEDIUM'
+                                  ? 'bg-emerald-700 text-white'
+                                  : 'bg-gray-100 text-gray-600'
+                              )}
+                            >
+                              {item.rentScore}
+                            </Badge>
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600">
+                              {isExpanded ? 'Hide' : 'Inspect'}
+                              {isExpanded ? (
+                                <ChevronUp className="w-4 h-4" />
+                              ) : (
+                                <ChevronDown className="w-4 h-4" />
+                              )}
+                            </span>
+                          </td>
+                        </tr>
 
-                    {/* Equity Harvest / Sale Trigger */}
-                    <div className={cn(
-                      'p-4 rounded-xl border flex flex-col justify-between space-y-2.5',
-                      item.sellScore === 'HIGH' ? 'bg-purple-50/70 border-purple-200' :
-                      item.sellScore === 'MEDIUM' ? 'bg-blue-50/70 border-blue-200' :
-                      'bg-gray-50 border-gray-100'
-                    )}>
-                      <div>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-xs font-bold uppercase tracking-wider text-gray-700 inline-flex items-center gap-1.5">
-                            Equity Harvest
-                            <MetricInfoTooltip
-                              title="Equity Harvest & IRC §1031 Exchange Capacity"
-                              formula="75% Cash-Out = (Market Value × 0.75) − Loan Balance"
-                              description="As properties appreciate and loans amortize, your Return on Equity (ROE) compresses. Harvesting trapped equity via a 75% LTV cash-out refi or 1031 exchange lets you acquire additional cash-flowing units."
-                            />
-                          </span>
-                          <Badge className={cn(
-                            'text-[10px] font-bold px-2 py-0.5',
-                            item.sellScore === 'HIGH' ? 'bg-purple-600 text-white' :
-                            item.sellScore === 'MEDIUM' ? 'bg-blue-600 text-white' :
-                            'bg-gray-200 text-gray-700'
-                          )}>
-                            {item.sellScore}
-                          </Badge>
-                        </div>
-                        <p className="text-[11px] font-semibold text-gray-900 mb-1">{item.sellMetrics}</p>
-                        <p className="text-xs text-gray-700 leading-relaxed">{item.sellAction}</p>
-                      </div>
-                      <div className="pt-2 border-t border-gray-200/60 flex items-center justify-between text-[11px]">
-                        <span className="text-gray-500">Standard: 75% LTV / §1031</span>
-                        <a
-                          href="https://singlefamily.fanniemae.com/originating-underwriting/mortgage-products"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-semibold text-blue-600 hover:underline inline-flex items-center gap-0.5"
-                        >
-                          Source: Fannie Mae LTV Matrix
-                          <ArrowUpRight className="w-3 h-3" />
-                        </a>
-                      </div>
-                    </div>
+                        {isExpanded && (
+                          <tr className="bg-slate-50/70">
+                            <td colSpan={8} className="p-4 sm:p-5 border-b border-gray-200">
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                {/* Refinance Indicator */}
+                                <div
+                                  className={cn(
+                                    'p-4 rounded-xl border flex flex-col justify-between space-y-2.5 bg-white',
+                                    item.refiScore === 'HIGH'
+                                      ? 'border-red-200'
+                                      : item.refiScore === 'MEDIUM'
+                                      ? 'border-amber-200'
+                                      : 'border-gray-200'
+                                  )}
+                                >
+                                  <div>
+                                    <div className="flex items-center justify-between mb-1.5">
+                                      <span className="text-xs font-bold uppercase tracking-wider text-gray-700">
+                                        Refinance Trigger
+                                      </span>
+                                      <Badge
+                                        className={cn(
+                                          'text-[10px] font-bold px-2 py-0.5',
+                                          item.refiScore === 'HIGH'
+                                            ? 'bg-red-600 text-white'
+                                            : item.refiScore === 'MEDIUM'
+                                            ? 'bg-amber-600 text-white'
+                                            : 'bg-gray-200 text-gray-700'
+                                        )}
+                                      >
+                                        {item.refiScore}
+                                      </Badge>
+                                    </div>
+                                    <p className="text-[11px] font-semibold text-gray-900 mb-1">
+                                      {item.refiMetrics}
+                                    </p>
+                                    <p className="text-xs text-gray-700 leading-relaxed">
+                                      {item.refiAction}
+                                    </p>
+                                  </div>
+                                  <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[11px]">
+                                    <span className="text-gray-500">Benchmark: FRED Weekly</span>
+                                    <a
+                                      href="https://fred.stlouisfed.org/series/MORTGAGE30US"
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="font-semibold text-blue-600 hover:underline inline-flex items-center gap-0.5"
+                                    >
+                                      Source: FRED MORTGAGE30US
+                                      <ArrowUpRight className="w-3 h-3" />
+                                    </a>
+                                  </div>
+                                </div>
 
-                    {/* Rent Optimization Trigger */}
-                    <div className={cn(
-                      'p-4 rounded-xl border flex flex-col justify-between space-y-2.5',
-                      item.rentScore === 'HIGH' ? 'bg-emerald-50/70 border-emerald-200' :
-                      item.rentScore === 'MEDIUM' ? 'bg-emerald-50/30 border-emerald-100' :
-                      'bg-gray-50 border-gray-100'
-                    )}>
-                      <div>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-xs font-bold uppercase tracking-wider text-gray-700 inline-flex items-center gap-1.5">
-                            Rent Optimization
-                            <MetricInfoTooltip
-                              title="HUD Fair Market Rent (FMR) & Cap Rate Benchmark"
-                              formula="Target Market Rent = max(HUD Local FMR, 0.85% Monthly Value Rule)"
-                              description="Compares your current lease rent against HUD Fair Market Rent benchmarks and regional gross rental yield standards to quantify upside at lease renewal."
-                              align="right"
-                            />
-                          </span>
-                          <Badge className={cn(
-                            'text-[10px] font-bold px-2 py-0.5',
-                            item.rentScore === 'HIGH' ? 'bg-emerald-600 text-white' :
-                            item.rentScore === 'MEDIUM' ? 'bg-emerald-700 text-white' :
-                            'bg-gray-200 text-gray-700'
-                          )}>
-                            {item.rentScore}
-                          </Badge>
-                        </div>
-                        <p className="text-[11px] font-semibold text-gray-900 mb-1">{item.rentMetrics}</p>
-                        <p className="text-xs text-gray-700 leading-relaxed">{item.rentAction}</p>
-                      </div>
-                      <div className="pt-2 border-t border-gray-200/60 flex items-center justify-between text-[11px]">
-                        <span className="text-gray-500">Comps: HUD FMR / ZORI</span>
-                        <a
-                          href="https://www.huduser.gov/portal/datasets/fmr.html"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-semibold text-blue-600 hover:underline inline-flex items-center gap-0.5"
-                        >
-                          Source: HUD Fair Market Rents
-                          <ArrowUpRight className="w-3 h-3" />
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+                                {/* Equity Harvest / Sale Trigger */}
+                                <div
+                                  className={cn(
+                                    'p-4 rounded-xl border flex flex-col justify-between space-y-2.5 bg-white',
+                                    item.sellScore === 'HIGH'
+                                      ? 'border-purple-200'
+                                      : item.sellScore === 'MEDIUM'
+                                      ? 'border-blue-200'
+                                      : 'border-gray-200'
+                                  )}
+                                >
+                                  <div>
+                                    <div className="flex items-center justify-between mb-1.5">
+                                      <span className="text-xs font-bold uppercase tracking-wider text-gray-700">
+                                        Equity Harvest
+                                      </span>
+                                      <Badge
+                                        className={cn(
+                                          'text-[10px] font-bold px-2 py-0.5',
+                                          item.sellScore === 'HIGH'
+                                            ? 'bg-purple-600 text-white'
+                                            : item.sellScore === 'MEDIUM'
+                                            ? 'bg-blue-600 text-white'
+                                            : 'bg-gray-200 text-gray-700'
+                                        )}
+                                      >
+                                        {item.sellScore}
+                                      </Badge>
+                                    </div>
+                                    <p className="text-[11px] font-semibold text-gray-900 mb-1">
+                                      {item.sellMetrics}
+                                    </p>
+                                    <p className="text-xs text-gray-700 leading-relaxed">
+                                      {item.sellAction}
+                                    </p>
+                                  </div>
+                                  <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[11px]">
+                                    <span className="text-gray-500">Standard: 75% LTV / §1031</span>
+                                    <a
+                                      href="https://singlefamily.fanniemae.com/originating-underwriting/mortgage-products"
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="font-semibold text-blue-600 hover:underline inline-flex items-center gap-0.5"
+                                    >
+                                      Source: Fannie Mae LTV Matrix
+                                      <ArrowUpRight className="w-3 h-3" />
+                                    </a>
+                                  </div>
+                                </div>
+
+                                {/* Rent Optimization Trigger */}
+                                <div
+                                  className={cn(
+                                    'p-4 rounded-xl border flex flex-col justify-between space-y-2.5 bg-white',
+                                    item.rentScore === 'HIGH'
+                                      ? 'border-emerald-200'
+                                      : item.rentScore === 'MEDIUM'
+                                      ? 'border-emerald-100'
+                                      : 'border-gray-200'
+                                  )}
+                                >
+                                  <div>
+                                    <div className="flex items-center justify-between mb-1.5">
+                                      <span className="text-xs font-bold uppercase tracking-wider text-gray-700">
+                                        Rent Optimization
+                                      </span>
+                                      <Badge
+                                        className={cn(
+                                          'text-[10px] font-bold px-2 py-0.5',
+                                          item.rentScore === 'HIGH'
+                                            ? 'bg-emerald-600 text-white'
+                                            : item.rentScore === 'MEDIUM'
+                                            ? 'bg-emerald-700 text-white'
+                                            : 'bg-gray-200 text-gray-700'
+                                        )}
+                                      >
+                                        {item.rentScore}
+                                      </Badge>
+                                    </div>
+                                    <p className="text-[11px] font-semibold text-gray-900 mb-1">
+                                      {item.rentMetrics}
+                                    </p>
+                                    <p className="text-xs text-gray-700 leading-relaxed">
+                                      {item.rentAction}
+                                    </p>
+                                  </div>
+                                  <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[11px]">
+                                    <span className="text-gray-500">Comps: HUD FMR / ZORI</span>
+                                    <a
+                                      href="https://www.huduser.gov/portal/datasets/fmr.html"
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="font-semibold text-blue-600 hover:underline inline-flex items-center gap-0.5"
+                                    >
+                                      Source: HUD Fair Market Rents
+                                      <ArrowUpRight className="w-3 h-3" />
+                                    </a>
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
