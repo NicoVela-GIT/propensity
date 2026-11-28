@@ -124,35 +124,37 @@ export default function PropertyOverview({ property }: PropertyOverviewProps) {
               </span>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="bg-gray-50/40 text-gray-500 border-b border-gray-100 font-semibold">
-                    <th className="py-2.5 px-3">Unit</th>
-                    <th className="py-2.5 px-3">Layout / Type</th>
-                    <th className="py-2.5 px-3">Size</th>
-                    <th className="py-2.5 px-3">Monthly Rent</th>
-                    <th className="py-2.5 px-3">Status</th>
-                    <th className="py-2.5 px-3">Tenant</th>
+                  <tr className="bg-gray-50/40 text-gray-500 border-b border-gray-100 font-semibold uppercase tracking-wider">
+                    <th className="py-2.5 px-3.5 align-middle whitespace-nowrap text-left">Unit</th>
+                    <th className="py-2.5 px-3.5 align-middle whitespace-nowrap text-left">Layout / Type</th>
+                    <th className="py-2.5 px-3.5 align-middle whitespace-nowrap text-right">Size</th>
+                    <th className="py-2.5 px-3.5 align-middle whitespace-nowrap text-right">Monthly Rent</th>
+                    <th className="py-2.5 px-3.5 align-middle whitespace-nowrap text-center">Status</th>
+                    <th className="py-2.5 px-3.5 align-middle whitespace-nowrap text-left">Tenant</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-gray-100 tabular-nums">
                   {units.map((u, idx) => (
-                    <tr key={u.id || idx} className="hover:bg-gray-50/50">
-                      <td className="py-2.5 px-3 font-semibold text-gray-900">{u.unitNumber}</td>
-                      <td className="py-2.5 px-3 text-gray-600">
+                    <tr key={u.id || idx} className="hover:bg-gray-50/50 transition-colors">
+                      <td className="py-2.5 px-3.5 font-semibold text-gray-900 align-middle whitespace-nowrap">
+                        {u.unitNumber}
+                      </td>
+                      <td className="py-2.5 px-3.5 text-gray-600 align-middle whitespace-nowrap">
                         {property.propertyType === 'commercial'
                           ? 'Commercial Suite'
                           : `${u.bedrooms || 0} Bed / ${u.bathrooms || 1} Bath`}
                       </td>
-                      <td className="py-2.5 px-3 text-gray-600">
+                      <td className="py-2.5 px-3.5 text-right text-gray-600 align-middle whitespace-nowrap">
                         {u.squareFeet ? `${u.squareFeet.toLocaleString()} sqft` : '-'}
                       </td>
-                      <td className="py-2.5 px-3 font-bold text-emerald-700">
+                      <td className="py-2.5 px-3.5 text-right font-bold text-emerald-700 align-middle whitespace-nowrap">
                         ${u.monthlyRent?.toLocaleString() ?? 0}/mo
                       </td>
-                      <td className="py-2.5 px-3">
+                      <td className="py-2.5 px-3.5 text-center align-middle whitespace-nowrap">
                         <span className={cn(
-                          'px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize',
+                          'px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize inline-block',
                           u.leaseStatus === 'vacant'
                             ? 'bg-red-100 text-red-700'
                             : 'bg-emerald-100 text-emerald-800'
@@ -160,7 +162,9 @@ export default function PropertyOverview({ property }: PropertyOverviewProps) {
                           {u.leaseStatus || 'occupied'}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 text-gray-700">{u.tenantName || 'Current Lease'}</td>
+                      <td className="py-2.5 px-3.5 text-gray-700 align-middle whitespace-nowrap">
+                        {u.tenantName || 'Current Lease'}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

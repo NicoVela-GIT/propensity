@@ -645,17 +645,17 @@ export default function FinancialAnalysisPage() {
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="bg-gray-50/75 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold tracking-wider">
-                    <th className="py-3.5 px-4">Property</th>
-                    <th className="py-3.5 px-4">Current Value</th>
-                    <th className="py-3.5 px-4">Monthly Rent</th>
-                    <th className="py-3.5 px-4">Expenses</th>
-                    <th className="py-3.5 px-4">Debt Pmt</th>
-                    <th className="py-3.5 px-4">Net Cash Flow</th>
-                    <th className="py-3.5 px-4">Cap Rate</th>
-                    <th className="py-3.5 px-4">CoC Return</th>
+                    <th className="py-3.5 px-4 align-middle whitespace-nowrap text-left">Property</th>
+                    <th className="py-3.5 px-4 align-middle whitespace-nowrap text-right">Current Value</th>
+                    <th className="py-3.5 px-4 align-middle whitespace-nowrap text-right">Monthly Rent</th>
+                    <th className="py-3.5 px-4 align-middle whitespace-nowrap text-right">Expenses</th>
+                    <th className="py-3.5 px-4 align-middle whitespace-nowrap text-right">Debt Pmt</th>
+                    <th className="py-3.5 px-4 align-middle whitespace-nowrap text-right">Net Cash Flow</th>
+                    <th className="py-3.5 px-4 align-middle whitespace-nowrap text-right">Cap Rate</th>
+                    <th className="py-3.5 px-4 align-middle whitespace-nowrap text-right">CoC Return</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-gray-100 tabular-nums">
                   {properties.map(p => {
                     const rent = p.monthlyIncome || 0;
                     const exp = p.monthlyExpenses || 0;
@@ -670,22 +670,34 @@ export default function FinancialAnalysisPage() {
 
                     return (
                       <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
-                        <td className="py-3.5 px-4">
-                          <p className="font-semibold text-gray-900">{p.address}</p>
-                          <span className="text-xs text-gray-500">{p.city}, {p.state}</span>
-                        </td>
-                        <td className="py-3.5 px-4 font-medium text-gray-900">${p.currentValue.toLocaleString()}</td>
-                        <td className="py-3.5 px-4 text-gray-900">${rent.toLocaleString()}</td>
-                        <td className="py-3.5 px-4 text-red-600">-${exp.toLocaleString()}</td>
-                        <td className="py-3.5 px-4 text-orange-600">-${debt.toLocaleString()}</td>
-                        <td className="py-3.5 px-4">
-                          <span className={cn('font-bold', netFlow >= 0 ? 'text-emerald-600' : 'text-red-600')}>
-                            {netFlow >= 0 ? '+' : ''}${netFlow.toLocaleString()}
+                        <td className="py-3.5 px-4 align-middle whitespace-nowrap font-semibold text-gray-900">
+                          <span>{p.address}</span>
+                          <span className="text-xs font-normal text-gray-500 ml-1.5">
+                            ({p.city}, {p.state})
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-gray-700">{capRate.toFixed(2)}%</td>
-                        <td className="py-3.5 px-4">
-                          <span className={cn('font-medium', isInfinite || coc >= 0 ? 'text-emerald-700' : 'text-red-600')}>
+                        <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap font-medium text-gray-900">
+                          ${p.currentValue.toLocaleString()}
+                        </td>
+                        <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap text-gray-900">
+                          ${rent.toLocaleString()}
+                        </td>
+                        <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap text-red-600">
+                          -${exp.toLocaleString()}
+                        </td>
+                        <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap text-orange-600">
+                          -${debt.toLocaleString()}
+                        </td>
+                        <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">
+                          <span className={cn('font-bold', netFlow >= 0 ? 'text-emerald-600' : 'text-red-600')}>
+                            {netFlow >= 0 ? '+' : ''}${netFlow.toLocaleString()}/mo
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap text-gray-700 font-medium">
+                          {capRate.toFixed(2)}%
+                        </td>
+                        <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">
+                          <span className={cn('font-semibold', isInfinite || coc >= 0 ? 'text-emerald-700' : 'text-red-600')}>
                             {isInfinite ? '∞ (100% Financed)' : isNegativeZero ? '-∞' : `${coc.toFixed(1)}%`}
                           </span>
                         </td>
@@ -693,6 +705,34 @@ export default function FinancialAnalysisPage() {
                     );
                   })}
                 </tbody>
+                <tfoot className="tabular-nums">
+                  <tr className="border-t-2 border-gray-200 font-bold text-gray-900 bg-gray-50/80">
+                    <td className="py-3.5 px-4 align-middle whitespace-nowrap">
+                      Portfolio Total ({properties.length} Properties)
+                    </td>
+                    <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">
+                      ${financials.totalValue.toLocaleString()}
+                    </td>
+                    <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">
+                      ${financials.monthlyGrossRent.toLocaleString()}
+                    </td>
+                    <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap text-red-600">
+                      -${financials.monthlyExpenses.toLocaleString()}
+                    </td>
+                    <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap text-orange-600">
+                      -${financials.monthlyDebtService.toLocaleString()}
+                    </td>
+                    <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap text-emerald-700">
+                      +{financials.monthlyNetCashFlow.toLocaleString()}/mo
+                    </td>
+                    <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap text-gray-900">
+                      {financials.capRate.toFixed(2)}%
+                    </td>
+                    <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap text-emerald-700">
+                      {financials.isInfinitePortfolioCoC ? '∞ (100% Financed)' : `${financials.cashOnCash.toFixed(1)}%`}
+                    </td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
           </div>
@@ -907,15 +947,15 @@ export default function FinancialAnalysisPage() {
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="bg-gray-50/75 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold tracking-wider">
-                    <th className="py-3.5 px-4">Rate Scenario</th>
-                    <th className="py-3.5 px-4">Simulated APR</th>
-                    <th className="py-3.5 px-4">New 30Y Monthly P&amp;I</th>
-                    <th className="py-3.5 px-4">Annual Net Cash Flow</th>
-                    <th className="py-3.5 px-4">Lender DSCR</th>
-                    <th className="py-3.5 px-4">Monthly / Annual Impact</th>
+                    <th className="py-3.5 px-4 align-middle whitespace-nowrap text-left">Rate Scenario</th>
+                    <th className="py-3.5 px-4 align-middle whitespace-nowrap text-right">Simulated APR</th>
+                    <th className="py-3.5 px-4 align-middle whitespace-nowrap text-right">New 30Y Monthly P&amp;I</th>
+                    <th className="py-3.5 px-4 align-middle whitespace-nowrap text-right">Annual Net Cash Flow</th>
+                    <th className="py-3.5 px-4 align-middle whitespace-nowrap text-right">Lender DSCR</th>
+                    <th className="py-3.5 px-4 align-middle whitespace-nowrap text-right">Monthly / Annual Impact</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-gray-100 tabular-nums">
                   {sensitivityContext.scenarios.map((s) => {
                     const isBase = s.delta === 0;
                     return (
@@ -926,7 +966,7 @@ export default function FinancialAnalysisPage() {
                           isBase ? 'bg-blue-50/50 font-semibold' : 'hover:bg-gray-50/50'
                         )}
                       >
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-4 align-middle whitespace-nowrap">
                           <span
                             className={cn(
                               'px-2.5 py-1 rounded-md text-xs font-semibold inline-block',
@@ -940,19 +980,19 @@ export default function FinancialAnalysisPage() {
                             {s.label}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 font-mono font-semibold text-gray-900">
+                        <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap font-mono font-semibold text-gray-900">
                           {s.rate.toFixed(2)}%
                         </td>
-                        <td className="py-3.5 px-4 text-orange-600">
+                        <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap text-orange-600">
                           -${Math.round(s.monthlyDebt).toLocaleString()}/mo
                         </td>
-                        <td className="py-3.5 px-4 font-medium text-gray-900">
+                        <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap font-medium text-gray-900">
                           ${Math.round(s.annualCashFlow).toLocaleString()}/yr
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">
                           <span
                             className={cn(
-                              'px-2 py-0.5 rounded text-xs font-bold',
+                              'px-2 py-0.5 rounded text-xs font-bold inline-block',
                               s.dscr >= 1.25
                                 ? 'text-emerald-700 bg-emerald-50'
                                 : 'text-amber-700 bg-amber-50'
@@ -961,7 +1001,7 @@ export default function FinancialAnalysisPage() {
                             {s.dscr.toFixed(2)}x
                           </span>
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">
                           {isBase ? (
                             <span className="text-gray-400 text-xs">Current Baseline</span>
                           ) : (
@@ -998,15 +1038,15 @@ export default function FinancialAnalysisPage() {
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="bg-gray-50/75 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
-                    <th className="py-3 px-4">Property</th>
-                    <th className="py-3 px-4 text-right">Loan Balance</th>
-                    <th className="py-3 px-4 text-right">Current APR</th>
-                    <th className="py-3 px-4 text-right">Current P&amp;I</th>
-                    <th className="py-3 px-4 text-right">P&amp;I @ 5.75% Refi</th>
-                    <th className="py-3 px-4 text-right">Monthly Refi Savings</th>
+                    <th className="py-3.5 px-4 align-middle whitespace-nowrap text-left">Property</th>
+                    <th className="py-3.5 px-4 text-right align-middle whitespace-nowrap">Loan Balance</th>
+                    <th className="py-3.5 px-4 text-right align-middle whitespace-nowrap">Current APR</th>
+                    <th className="py-3.5 px-4 text-right align-middle whitespace-nowrap">Current P&amp;I</th>
+                    <th className="py-3.5 px-4 text-right align-middle whitespace-nowrap">P&amp;I @ 5.75% Refi</th>
+                    <th className="py-3.5 px-4 text-right align-middle whitespace-nowrap">Monthly Refi Savings</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-gray-100 tabular-nums">
                   {properties.map((p) => {
                     const bal = p.mortgageBalance || 0;
                     const rate = p.interestRate || 6.5;
@@ -1024,14 +1064,15 @@ export default function FinancialAnalysisPage() {
                         onClick={() => setSelectedSensitivityPropId(p.id)}
                         className="hover:bg-blue-50/30 cursor-pointer transition-colors"
                       >
-                        <td className="py-3 px-4 font-semibold text-gray-900">
-                          {p.address} <span className="text-xs font-normal text-gray-500">({p.city})</span>
+                        <td className="py-3.5 px-4 font-semibold text-gray-900 align-middle whitespace-nowrap">
+                          <span>{p.address}</span>
+                          <span className="text-xs font-normal text-gray-500 ml-1.5">({p.city})</span>
                         </td>
-                        <td className="py-3 px-4 text-right">${bal.toLocaleString()}</td>
-                        <td className="py-3 px-4 text-right font-mono">{rate.toFixed(2)}%</td>
-                        <td className="py-3 px-4 text-right">${curPmt.toLocaleString()}/mo</td>
-                        <td className="py-3 px-4 text-right font-medium text-blue-600">${refiPmt.toLocaleString()}/mo</td>
-                        <td className="py-3 px-4 text-right">
+                        <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">${bal.toLocaleString()}</td>
+                        <td className="py-3.5 px-4 text-right font-mono align-middle whitespace-nowrap">{rate.toFixed(2)}%</td>
+                        <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">${curPmt.toLocaleString()}/mo</td>
+                        <td className="py-3.5 px-4 text-right font-medium text-blue-600 align-middle whitespace-nowrap">${refiPmt.toLocaleString()}/mo</td>
+                        <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">
                           <span className={cn('font-bold', savingsMo > 0 ? 'text-emerald-600' : 'text-gray-500')}>
                             {savingsMo > 0 ? `+$${savingsMo.toLocaleString()}/mo saved` : 'Keep Current Loan'}
                           </span>
@@ -1203,16 +1244,16 @@ export default function FinancialAnalysisPage() {
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="bg-gray-50/75 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
-                    <th className="py-3.5 px-4">Property</th>
-                    <th className="py-3.5 px-4 text-right">Purchase Price</th>
-                    <th className="py-3.5 px-4 text-right">Current Value</th>
-                    <th className="py-3.5 px-4 text-right">Mortgage Balance</th>
-                    <th className="py-3.5 px-4 text-right">Net Equity ($)</th>
-                    <th className="py-3.5 px-4 text-right">Equity % / LTV</th>
-                    <th className="py-3.5 px-4 text-right">Tap-able @ 75% LTV</th>
+                    <th className="py-3.5 px-4 align-middle whitespace-nowrap text-left">Property</th>
+                    <th className="py-3.5 px-4 text-right align-middle whitespace-nowrap">Purchase Price</th>
+                    <th className="py-3.5 px-4 text-right align-middle whitespace-nowrap">Current Value</th>
+                    <th className="py-3.5 px-4 text-right align-middle whitespace-nowrap">Mortgage Balance</th>
+                    <th className="py-3.5 px-4 text-right align-middle whitespace-nowrap">Net Equity ($)</th>
+                    <th className="py-3.5 px-4 text-right align-middle whitespace-nowrap">Equity % / LTV</th>
+                    <th className="py-3.5 px-4 text-right align-middle whitespace-nowrap">Tap-able @ 75% LTV</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-gray-100 tabular-nums">
                   {properties.map((p) => {
                     const debt = p.mortgageBalance || 0;
                     const eq = p.currentValue - debt;
@@ -1221,27 +1262,71 @@ export default function FinancialAnalysisPage() {
                     const tap75 = Math.max(0, Math.round(p.currentValue * 0.75 - debt));
 
                     return (
-                      <tr key={p.id} className="hover:bg-gray-50/50">
-                        <td className="py-3.5 px-4 font-semibold text-gray-900">
-                          {p.address} <span className="text-xs font-normal text-gray-500">({p.city}, {p.state})</span>
-                        </td>
-                        <td className="py-3.5 px-4 text-right text-gray-600">${p.purchasePrice.toLocaleString()}</td>
-                        <td className="py-3.5 px-4 text-right font-semibold text-gray-900">${p.currentValue.toLocaleString()}</td>
-                        <td className="py-3.5 px-4 text-right text-red-600">${debt.toLocaleString()}</td>
-                        <td className="py-3.5 px-4 text-right font-bold text-emerald-600">${eq.toLocaleString()}</td>
-                        <td className="py-3.5 px-4 text-right">
-                          <span className="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-xs">
-                            {eqPct.toFixed(1)}% Eq
+                      <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
+                        <td className="py-3.5 px-4 font-semibold text-gray-900 align-middle whitespace-nowrap">
+                          <span>{p.address}</span>
+                          <span className="text-xs font-normal text-gray-500 ml-1.5">
+                            ({p.city}, {p.state})
                           </span>
-                          <span className="text-xs text-gray-400 ml-1">({ltv.toFixed(0)}% LTV)</span>
                         </td>
-                        <td className="py-3.5 px-4 text-right font-bold text-indigo-600">
+                        <td className="py-3.5 px-4 text-right text-gray-600 align-middle whitespace-nowrap">
+                          ${p.purchasePrice.toLocaleString()}
+                        </td>
+                        <td className="py-3.5 px-4 text-right font-semibold text-gray-900 align-middle whitespace-nowrap">
+                          ${p.currentValue.toLocaleString()}
+                        </td>
+                        <td className="py-3.5 px-4 text-right text-red-600 align-middle whitespace-nowrap">
+                          ${debt.toLocaleString()}
+                        </td>
+                        <td className="py-3.5 px-4 text-right font-bold text-emerald-600 align-middle whitespace-nowrap">
+                          ${eq.toLocaleString()}
+                        </td>
+                        <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">
+                          <span className="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-xs inline-block">
+                            {eqPct.toFixed(1)}%
+                          </span>
+                          <span className="text-xs text-gray-500 ml-1.5">({ltv.toFixed(0)}% LTV)</span>
+                        </td>
+                        <td className="py-3.5 px-4 text-right font-bold text-indigo-600 align-middle whitespace-nowrap">
                           ${tap75.toLocaleString()}
                         </td>
                       </tr>
                     );
                   })}
                 </tbody>
+                <tfoot className="tabular-nums">
+                  <tr className="border-t-2 border-gray-200 font-bold text-gray-900 bg-gray-50/80">
+                    <td className="py-3.5 px-4 align-middle whitespace-nowrap">
+                      Portfolio Total ({properties.length} Properties)
+                    </td>
+                    <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap text-gray-700">
+                      ${properties.reduce((s, p) => s + p.purchasePrice, 0).toLocaleString()}
+                    </td>
+                    <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">
+                      ${financials.totalValue.toLocaleString()}
+                    </td>
+                    <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap text-red-600">
+                      ${financials.totalDebt.toLocaleString()}
+                    </td>
+                    <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap text-emerald-700">
+                      ${financials.totalEquity.toLocaleString()}
+                    </td>
+                    <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">
+                      <span className="font-bold text-gray-900">
+                        {(100 - financials.ltv).toFixed(1)}%
+                      </span>
+                      <span className="text-xs font-medium text-gray-500 ml-1.5">
+                        ({financials.ltv.toFixed(0)}% LTV)
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap text-indigo-700">
+                      $
+                      {properties
+                        .reduce((s, p) => s + Math.max(0, Math.round(p.currentValue * 0.75 - (p.mortgageBalance || 0))), 0)
+                        .toLocaleString()}
+                    </td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
           </div>

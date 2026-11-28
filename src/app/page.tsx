@@ -492,59 +492,65 @@ export default function DashboardPage() {
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 text-xs font-semibold uppercase tracking-wider text-gray-500 bg-gray-50/70 select-none">
-                    <th className="py-3 px-3 rounded-tl-lg">
+                    <th className="py-3.5 px-3.5 rounded-tl-lg align-middle whitespace-nowrap text-left">
                       <button
                         type="button"
                         onClick={() => handleSort('address')}
-                        className="inline-flex items-center gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold"
+                        className="inline-flex items-center gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold whitespace-nowrap"
                       >
-                        Property {renderSortIcon('address')}
+                        <span>Property</span>
+                        {renderSortIcon('address')}
                       </button>
                     </th>
-                    <th className="py-3 px-3 text-right">
+                    <th className="py-3.5 px-3.5 text-right align-middle whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => handleSort('cashInvested')}
-                        className="inline-flex items-center justify-end gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold ml-auto"
+                        className="inline-flex items-center justify-end gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold ml-auto whitespace-nowrap"
                       >
-                        Cash Invested {renderSortIcon('cashInvested')}
+                        <span>Cash Invested</span>
+                        {renderSortIcon('cashInvested')}
                       </button>
                     </th>
-                    <th className="py-3 px-3 text-right">
+                    <th className="py-3.5 px-3.5 text-right align-middle whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => handleSort('currentValue')}
-                        className="inline-flex items-center justify-end gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold ml-auto"
+                        className="inline-flex items-center justify-end gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold ml-auto whitespace-nowrap"
                       >
-                        Current Value {renderSortIcon('currentValue')}
+                        <span>Current Value</span>
+                        {renderSortIcon('currentValue')}
                       </button>
                     </th>
-                    <th className="py-3 px-3 text-right">
+                    <th className="py-3.5 px-3.5 text-right align-middle whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => handleSort('mortgageBalance')}
-                        className="inline-flex items-center justify-end gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold ml-auto"
+                        className="inline-flex items-center justify-end gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold ml-auto whitespace-nowrap"
                       >
-                        Loan Balance {renderSortIcon('mortgageBalance')}
+                        <span>Loan Balance</span>
+                        {renderSortIcon('mortgageBalance')}
                       </button>
                     </th>
-                    <th className="py-3 px-3 text-right">
+                    <th className="py-3.5 px-3.5 text-right align-middle whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => handleSort('computedEquity')}
-                        className="inline-flex items-center justify-end gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold ml-auto"
+                        className="inline-flex items-center justify-end gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold ml-auto whitespace-nowrap"
                       >
-                        Net Equity ($) {renderSortIcon('computedEquity')}
+                        <span>Net Equity ($)</span>
+                        {renderSortIcon('computedEquity')}
                       </button>
                     </th>
-                    <th className="py-3 px-3 text-right">
-                      <div className="inline-flex items-center justify-end gap-1">
+                    <th className="py-3.5 px-3.5 text-right align-middle whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleSort('computedEquityPct')}
-                          className="inline-flex items-center gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold"
+                          className="inline-flex items-center gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold whitespace-nowrap"
                         >
-                          Equity % / LTV {renderSortIcon('computedEquityPct')}
+                          <span>Equity % / LTV</span>
+                          {renderSortIcon('computedEquityPct')}
                         </button>
                         <MetricInfoTooltip
                           title="Equity Percentage & Loan-to-Value (LTV)"
@@ -554,14 +560,15 @@ export default function DashboardPage() {
                         />
                       </div>
                     </th>
-                    <th className="py-3 px-3 text-right">
-                      <div className="inline-flex items-center justify-end gap-1">
+                    <th className="py-3.5 px-3.5 text-right align-middle whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleSort('tapableEquity75Ltv')}
-                          className="inline-flex items-center gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold"
+                          className="inline-flex items-center gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold whitespace-nowrap"
                         >
-                          Tap-able @ 75% LTV {renderSortIcon('tapableEquity75Ltv')}
+                          <span>Tap-able @ 75% LTV</span>
+                          {renderSortIcon('tapableEquity75Ltv')}
                         </button>
                         <MetricInfoTooltip
                           title="Tap-able Equity at 75% LTV"
@@ -571,23 +578,25 @@ export default function DashboardPage() {
                         />
                       </div>
                     </th>
-                    <th className="py-3 px-3 text-right">
+                    <th className="py-3.5 px-3.5 text-right align-middle whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => handleSort('computedCashFlow')}
-                        className="inline-flex items-center justify-end gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold ml-auto"
+                        className="inline-flex items-center justify-end gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold ml-auto whitespace-nowrap"
                       >
-                        Net Cash Flow {renderSortIcon('computedCashFlow')}
+                        <span>Net Cash Flow</span>
+                        {renderSortIcon('computedCashFlow')}
                       </button>
                     </th>
-                    <th className="py-3 px-3 text-right rounded-tr-lg">
-                      <div className="inline-flex items-center justify-end gap-1">
+                    <th className="py-3.5 px-3.5 text-right rounded-tr-lg align-middle whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleSort('roi')}
-                          className="inline-flex items-center gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold"
+                          className="inline-flex items-center gap-1 hover:text-gray-900 cursor-pointer uppercase font-semibold whitespace-nowrap"
                         >
-                          Total ROI {renderSortIcon('roi')}
+                          <span>Total ROI</span>
+                          {renderSortIcon('roi')}
                         </button>
                         <MetricInfoTooltip
                           title="Annualized Total Property ROI & Weighted Portfolio ROI"
@@ -602,10 +611,10 @@ export default function DashboardPage() {
                 <tbody className="divide-y divide-gray-100 tabular-nums">
                   {sortedPortfolio.map((item) => (
                     <tr key={item.id} className="hover:bg-blue-50/30 transition-colors">
-                      <td className="py-3 px-3 font-semibold text-gray-900">
+                      <td className="py-3.5 px-3.5 font-semibold text-gray-900 align-middle whitespace-nowrap">
                         <Link
                           href={`/properties/${item.id}`}
-                          className="hover:text-blue-600 flex items-center gap-1.5"
+                          className="hover:text-blue-600 inline-flex items-baseline gap-1.5"
                         >
                           <span>{item.address}</span>
                           <span className="text-xs font-normal text-gray-500">
@@ -613,43 +622,45 @@ export default function DashboardPage() {
                           </span>
                         </Link>
                       </td>
-                      <td className="py-3 px-3 text-right text-gray-600">
+                      <td className="py-3.5 px-3.5 text-right text-gray-600 align-middle whitespace-nowrap">
                         {formatFullCurrency(item.cashInvested)}
                       </td>
-                      <td className="py-3 px-3 text-right font-semibold text-gray-900">
+                      <td className="py-3.5 px-3.5 text-right font-semibold text-gray-900 align-middle whitespace-nowrap">
                         {formatFullCurrency(item.currentValue)}
                       </td>
-                      <td className="py-3 px-3 text-right text-gray-600">
-                        {formatFullCurrency(item.mortgageBalance || 0)}
-                        <span className="text-[11px] text-gray-400 block font-mono">
-                          {item.interestRate ? `${item.interestRate}% APR` : '6.5% APR'}
+                      <td className="py-3.5 px-3.5 text-right text-gray-700 align-middle whitespace-nowrap">
+                        <span className="font-medium text-gray-900">
+                          {formatFullCurrency(item.mortgageBalance || 0)}
+                        </span>
+                        <span className="text-xs text-gray-400 ml-1.5 font-mono">
+                          ({(item.interestRate || 6.5).toFixed(2)}%)
                         </span>
                       </td>
-                      <td className="py-3 px-3 text-right font-bold text-gray-900">
+                      <td className="py-3.5 px-3.5 text-right font-bold text-emerald-700 align-middle whitespace-nowrap">
                         {formatFullCurrency(item.computedEquity)}
                       </td>
-                      <td className="py-3 px-3 text-right">
-                        <span className="font-semibold text-gray-800">
-                          {item.computedEquityPct.toFixed(1)}% Eq
+                      <td className="py-3.5 px-3.5 text-right align-middle whitespace-nowrap">
+                        <span className="font-semibold text-gray-900">
+                          {item.computedEquityPct.toFixed(1)}%
                         </span>
-                        <span className="text-xs text-gray-400 ml-1">
+                        <span className="text-xs text-gray-500 ml-1.5">
                           ({item.computedLtvPct.toFixed(0)}% LTV)
                         </span>
                       </td>
-                      <td className="py-3 px-3 text-right">
+                      <td className="py-3.5 px-3.5 text-right align-middle whitespace-nowrap">
                         {item.tapableEquity75Ltv > 0 ? (
-                          <span className="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md text-xs">
+                          <span className="inline-block font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-md text-xs">
                             {formatFullCurrency(item.tapableEquity75Ltv)}
                           </span>
                         ) : (
                           <span className="text-gray-400">$0</span>
                         )}
                       </td>
-                      <td className="py-3 px-3 text-right font-semibold text-emerald-700">
+                      <td className="py-3.5 px-3.5 text-right font-semibold text-emerald-700 align-middle whitespace-nowrap">
                         +{formatFullCurrency(item.computedCashFlow)}/mo
                       </td>
-                      <td className="py-3 px-3 text-right">
-                        <span className="font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md text-xs">
+                      <td className="py-3.5 px-3.5 text-right align-middle whitespace-nowrap">
+                        <span className="inline-block font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-md text-xs">
                           {item.roi}%
                         </span>
                       </td>
@@ -658,27 +669,42 @@ export default function DashboardPage() {
                 </tbody>
                 <tfoot className="tabular-nums">
                   <tr className="border-t-2 border-gray-200 font-bold text-gray-900 bg-gray-50/80">
-                    <td className="py-3 px-3">Portfolio Total ({properties.length} Properties)</td>
-                    <td className="py-3 px-3 text-right">
+                    <td className="py-3.5 px-3.5 align-middle whitespace-nowrap">
+                      Portfolio Total ({properties.length} Properties)
+                    </td>
+                    <td className="py-3.5 px-3.5 text-right align-middle whitespace-nowrap">
                       {formatFullCurrency(portfolioWithDomain.reduce((s, p) => s + p.cashInvested, 0))}
                     </td>
-                    <td className="py-3 px-3 text-right">{formatFullCurrency(computedTotalValue)}</td>
-                    <td className="py-3 px-3 text-right">{formatFullCurrency(computedTotalDebt)}</td>
-                    <td className="py-3 px-3 text-right text-gray-900">
+                    <td className="py-3.5 px-3.5 text-right align-middle whitespace-nowrap">
+                      {formatFullCurrency(computedTotalValue)}
+                    </td>
+                    <td className="py-3.5 px-3.5 text-right align-middle whitespace-nowrap">
+                      {formatFullCurrency(computedTotalDebt)}
+                    </td>
+                    <td className="py-3.5 px-3.5 text-right text-emerald-700 align-middle whitespace-nowrap">
                       {formatFullCurrency(computedTotalEquity)}
                     </td>
-                    <td className="py-3 px-3 text-right text-xs">
-                      {computedTotalValue > 0
-                        ? `${((computedTotalEquity / computedTotalValue) * 100).toFixed(1)}% Eq (${((computedTotalDebt / computedTotalValue) * 100).toFixed(0)}% LTV)`
-                        : '0%'}
+                    <td className="py-3.5 px-3.5 text-right align-middle whitespace-nowrap">
+                      {computedTotalValue > 0 ? (
+                        <>
+                          <span className="font-bold text-gray-900">
+                            {((computedTotalEquity / computedTotalValue) * 100).toFixed(1)}%
+                          </span>
+                          <span className="text-xs font-medium text-gray-500 ml-1.5">
+                            ({((computedTotalDebt / computedTotalValue) * 100).toFixed(0)}% LTV)
+                          </span>
+                        </>
+                      ) : (
+                        '0%'
+                      )}
                     </td>
-                    <td className="py-3 px-3 text-right text-indigo-700">
+                    <td className="py-3.5 px-3.5 text-right text-indigo-700 align-middle whitespace-nowrap">
                       {formatFullCurrency(computedTapableEquity)}
                     </td>
-                    <td className="py-3 px-3 text-right text-emerald-700">
+                    <td className="py-3.5 px-3.5 text-right text-emerald-700 align-middle whitespace-nowrap">
                       +{formatFullCurrency(computedMonthlyCashFlow)}/mo
                     </td>
-                    <td className="py-3 px-3 text-right text-amber-800">
+                    <td className="py-3.5 px-3.5 text-right text-amber-800 align-middle whitespace-nowrap">
                       {computedAverageROI.toFixed(1)}% Weighted
                     </td>
                   </tr>

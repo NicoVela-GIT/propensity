@@ -456,13 +456,13 @@ export default function MarketInsightsPage() {
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="bg-gray-50/80 border-b border-gray-200 text-xs uppercase tracking-wider text-gray-500 font-semibold">
-                    <th className="py-3 px-4">Property</th>
-                    <th className="py-3 px-4 text-right">Market Value</th>
-                    <th className="py-3 px-4 text-right">Net Equity (%)</th>
-                    <th className="py-3 px-4 text-right">Loan APR</th>
-                    <th className="py-3 px-4 text-center">
-                      <span className="inline-flex items-center justify-center gap-1">
-                        Refinance Trigger
+                    <th className="py-3.5 px-4 align-middle whitespace-nowrap text-left">Property</th>
+                    <th className="py-3.5 px-4 text-right align-middle whitespace-nowrap">Market Value</th>
+                    <th className="py-3.5 px-4 text-right align-middle whitespace-nowrap">Net Equity (%)</th>
+                    <th className="py-3.5 px-4 text-right align-middle whitespace-nowrap">Loan APR</th>
+                    <th className="py-3.5 px-4 text-center align-middle whitespace-nowrap">
+                      <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap">
+                        <span>Refinance Trigger</span>
                         <MetricInfoTooltip
                           title="Rate Arbitrage & Refinance Trigger"
                           formula="Savings ≈ Loan Balance × (Loan APR − FRED Rate)"
@@ -470,9 +470,9 @@ export default function MarketInsightsPage() {
                         />
                       </span>
                     </th>
-                    <th className="py-3 px-4 text-center">
-                      <span className="inline-flex items-center justify-center gap-1">
-                        Equity Harvest
+                    <th className="py-3.5 px-4 text-center align-middle whitespace-nowrap">
+                      <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap">
+                        <span>Equity Harvest</span>
                         <MetricInfoTooltip
                           title="Equity Harvest & IRC §1031 Capacity"
                           formula="75% Cash-Out = (Market Value × 0.75) − Loan Balance"
@@ -480,9 +480,9 @@ export default function MarketInsightsPage() {
                         />
                       </span>
                     </th>
-                    <th className="py-3 px-4 text-center">
-                      <span className="inline-flex items-center justify-center gap-1">
-                        Rent Optimization
+                    <th className="py-3.5 px-4 text-center align-middle whitespace-nowrap">
+                      <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap">
+                        <span>Rent Optimization</span>
                         <MetricInfoTooltip
                           title="HUD Fair Market Rent (FMR) Benchmark"
                           formula="Target Market Rent = max(HUD Local FMR, 0.85% Value Rule)"
@@ -491,7 +491,7 @@ export default function MarketInsightsPage() {
                         />
                       </span>
                     </th>
-                    <th className="py-3 px-4 text-right">Analysis</th>
+                    <th className="py-3.5 px-4 text-right align-middle whitespace-nowrap">Analysis</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 tabular-nums">
@@ -508,27 +508,27 @@ export default function MarketInsightsPage() {
                             isExpanded ? 'bg-blue-50/40' : 'hover:bg-gray-50/80'
                           )}
                         >
-                          <td className="py-3.5 px-4">
-                            <p className="font-semibold text-gray-900">{p.address}</p>
-                            <span className="text-xs text-gray-500">
-                              {p.city}, {p.state}
+                          <td className="py-3.5 px-4 align-middle whitespace-nowrap font-semibold text-gray-900">
+                            <span>{p.address}</span>
+                            <span className="text-xs font-normal text-gray-500 ml-1.5">
+                              ({p.city}, {p.state})
                             </span>
                           </td>
-                          <td className="py-3.5 px-4 text-right font-semibold text-gray-900">
+                          <td className="py-3.5 px-4 text-right font-semibold text-gray-900 align-middle whitespace-nowrap">
                             ${p.currentValue.toLocaleString()}
                           </td>
-                          <td className="py-3.5 px-4 text-right">
+                          <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">
                             <span className="font-semibold text-emerald-700">
                               ${item.equity.toLocaleString()}
                             </span>
-                            <span className="text-xs text-gray-400 ml-1">
-                              ({item.equityPct.toFixed(0)}%)
+                            <span className="text-xs text-gray-500 ml-1.5">
+                              ({item.equityPct.toFixed(1)}%)
                             </span>
                           </td>
-                          <td className="py-3.5 px-4 text-right font-mono font-semibold text-gray-800">
+                          <td className="py-3.5 px-4 text-right font-mono font-semibold text-gray-800 align-middle whitespace-nowrap">
                             {item.loanRate.toFixed(2)}%
                           </td>
-                          <td className="py-3.5 px-4 text-center">
+                          <td className="py-3.5 px-4 text-center align-middle whitespace-nowrap">
                             <Badge
                               className={cn(
                                 'text-[10px] font-bold px-2.5 py-0.5',
@@ -542,7 +542,7 @@ export default function MarketInsightsPage() {
                               {item.refiScore}
                             </Badge>
                           </td>
-                          <td className="py-3.5 px-4 text-center">
+                          <td className="py-3.5 px-4 text-center align-middle whitespace-nowrap">
                             <Badge
                               className={cn(
                                 'text-[10px] font-bold px-2.5 py-0.5',
@@ -556,7 +556,7 @@ export default function MarketInsightsPage() {
                               {item.sellScore}
                             </Badge>
                           </td>
-                          <td className="py-3.5 px-4 text-center">
+                          <td className="py-3.5 px-4 text-center align-middle whitespace-nowrap">
                             <Badge
                               className={cn(
                                 'text-[10px] font-bold px-2.5 py-0.5',
@@ -570,7 +570,7 @@ export default function MarketInsightsPage() {
                               {item.rentScore}
                             </Badge>
                           </td>
-                          <td className="py-3.5 px-4 text-right">
+                          <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap">
                             <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600">
                               {isExpanded ? 'Hide' : 'Inspect'}
                               {isExpanded ? (
