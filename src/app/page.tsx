@@ -375,16 +375,16 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Top Summary KPI Cards with Educational (i) Tooltips */}
+          {/* Top Summary KPI Cards with Universal Layout & Educational (i) Tooltips */}
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4 items-stretch">
             <div className="animate-fade-in-up stagger-1 h-full">
               <KPICard
-                title="Total Portfolio Value"
+                title="Portfolio Value"
                 value={formatCurrency(computedTotalValue)}
-                subtitle={`Debt: ${formatCurrency(computedTotalDebt)}`}
+                subtitle={`Total Debt: ${formatCurrency(computedTotalDebt)}`}
                 trend={trends.totalValue}
                 icon={<DollarSign className="w-5 h-5" />}
-                iconBgColor="bg-green-500"
+                iconBgColor="bg-emerald-600"
                 tooltip={{
                   title: 'Total Portfolio Market Value',
                   formula: 'Sum of Current Estimated Market Values',
@@ -397,15 +397,15 @@ export default function DashboardPage() {
               <KPICard
                 title="Total Equity"
                 value={formatCurrency(computedTotalEquity)}
-                subtitle={`Tap-able @ 75% LTV: ${formatCurrency(computedTapableEquity)}`}
+                subtitle={`75% LTV Cash-Out: ${formatCurrency(computedTapableEquity)}`}
                 trend={trends.totalEquity}
                 icon={<PieChart className="w-5 h-5" />}
-                iconBgColor="bg-blue-500"
+                iconBgColor="bg-blue-600"
                 tooltip={{
                   title: 'Net Portfolio Equity & Tap-able Capital',
                   formula: 'Net Equity = Market Value − Active Loan Balances',
                   description:
-                    'Your true ownership stake after subtracting mortgage debt. "Tap-able @ 75% LTV" shows how much tax-free cash you could pull out via a standard 75% LTV investment refinance or deploy into a 1031 exchange.',
+                    'Your true ownership stake after subtracting mortgage debt. "75% LTV Cash-Out" shows how much tax-free cash you could pull out via a standard 75% LTV investment refinance or deploy into a 1031 exchange.',
                 }}
               />
             </div>
@@ -413,10 +413,10 @@ export default function DashboardPage() {
               <KPICard
                 title="Monthly Cash Flow"
                 value={formatCurrency(computedMonthlyCashFlow)}
-                subtitle={`${formatFullCurrency(computedMonthlyCashFlow * 12)}/yr net`}
+                subtitle={`${formatFullCurrency(computedMonthlyCashFlow * 12)}/yr net profit`}
                 trend={trends.monthlyCashFlow}
                 icon={<Wallet className="w-5 h-5" />}
-                iconBgColor="bg-purple-500"
+                iconBgColor="bg-purple-600"
                 tooltip={{
                   title: 'Net Monthly Operating Cash Flow',
                   formula: 'Gross Rent − Operating Expenses − Mortgage P&I',
@@ -432,13 +432,12 @@ export default function DashboardPage() {
                 subtitle="Weighted by cash invested"
                 trend={trends.averageROI}
                 icon={<Percent className="w-5 h-5" />}
-                iconBgColor="bg-orange-500"
+                iconBgColor="bg-amber-600"
                 tooltip={{
                   title: 'Weighted Portfolio Return on Investment (ROI)',
                   formula: 'Σ (Property ROI × Cash Invested) ÷ Total Cash Invested',
                   description:
                     'Unlike a simple average that treats a small house and a large commercial building equally, Weighted ROI weights each property by how much actual cash you invested—giving you the true return on every dollar you put to work.',
-                  align: 'right',
                 }}
               />
             </div>
@@ -448,9 +447,15 @@ export default function DashboardPage() {
                 value={computedPropertiesOwned.toString()}
                 subtitle={`${portfolioWithDomain.reduce((s, p) => s + (p.numberOfUnits || p.units?.length || 1), 0)} total income units`}
                 trend={trends.propertiesOwned}
-                trendLabel="vs last month"
+                trendLabel="active assets"
                 icon={<Building2 className="w-5 h-5" />}
-                iconBgColor="bg-cyan-500"
+                iconBgColor="bg-cyan-600"
+                tooltip={{
+                  title: 'Active Properties & Total Rentable Units',
+                  formula: 'Count of Properties & Total Doors / Suites',
+                  description:
+                    'Tracks both your total number of real estate deeds/assets and the total number of rentable residential or commercial units across those properties.',
+                }}
               />
             </div>
           </div>

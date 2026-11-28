@@ -339,11 +339,11 @@ export default function PropertiesPage() {
 
       {/* Properties Grid */}
       {filteredProperties.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 print:hidden no-print">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-stretch print:hidden no-print">
           {filteredProperties.map((property, index) => (
             <div
               key={property.id}
-              className="animate-fade-in-up"
+              className="animate-fade-in-up h-full"
               style={{ animationDelay: `${(index + 1) * 50}ms` }}
             >
               <PropertyGridCard

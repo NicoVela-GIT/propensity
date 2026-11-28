@@ -30,9 +30,10 @@ export default function PropertyGridCard({
     (property.mortgagePayment || 0);
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md hover:border-gray-200 transition-all duration-200 overflow-hidden card-hover">
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-xs hover:shadow-md hover:border-gray-200 transition-all duration-200 overflow-hidden card-hover h-full flex flex-col justify-between">
       {/* Card Header */}
-      <div className="p-5">
+      <div className="p-5 flex-1 flex flex-col justify-between">
+        <div>
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1 min-w-0">
             <h3 className="text-lg font-semibold text-gray-900 truncate">
@@ -104,8 +105,11 @@ export default function PropertyGridCard({
           )}
         </div>
 
+        </div>
+
+        <div>
         {/* Financial Row */}
-        <div className="grid grid-cols-2 gap-4 mt-4">
+        <div className="grid grid-cols-2 gap-4 mt-4 tabular-nums">
           <div>
             <p className="text-xs text-gray-500 mb-0.5">Current Value</p>
             <p className="text-lg font-bold text-gray-900">
@@ -124,7 +128,7 @@ export default function PropertyGridCard({
         </div>
 
         {/* ROI & Owned Since */}
-        <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
+        <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100 tabular-nums">
           <div className="flex items-center gap-1.5">
             <TrendingUp className={cn(
               'w-4 h-4',
@@ -143,6 +147,7 @@ export default function PropertyGridCard({
               <span className="text-sm">Owned {property.ownedSince}</span>
             </div>
           )}
+        </div>
         </div>
       </div>
 

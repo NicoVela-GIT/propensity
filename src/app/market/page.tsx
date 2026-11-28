@@ -28,6 +28,7 @@ import {
 import { getAllProperties } from '@/lib/supabase/services/property.service';
 import type { Property } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
+import { KPICard } from '@/components/dashboard';
 import MetricInfoTooltip from '@/components/ui/metric-info-tooltip';
 import { cn } from '@/lib/utils';
 
@@ -315,97 +316,76 @@ export default function MarketInsightsPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-8">
+    <div className="w-full min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 animate-fade-in-up">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-              Market Intelligence & Propensity
+              Market Intelligence &amp; Propensity
             </h1>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
               Live FRED Rates
             </span>
           </div>
-          <p className="text-gray-600 mt-1">
+          <p className="text-gray-600 mt-1 text-sm">
             {marketsSubtitle}
           </p>
         </div>
       </div>
 
-      {/* FRED Mortgage Rate Bar - Static Sizing (No Hover Jumps) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch">
-        <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm h-full min-h-[148px] flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-xs font-semibold text-gray-500 uppercase inline-flex items-center gap-1.5">
-              30-Year Fixed Mortgage
-              <MetricInfoTooltip
-                title="FRED 30-Year Fixed Benchmark (MORTGAGE30US)"
-                formula="100 bps (Basis Points) = 1.00% APR"
-                description="Published weekly by the Federal Reserve & Freddie Mac. When this benchmark drops 50–75+ bps (0.50%–0.75%) below your existing loan rate, a refinance typically yields positive monthly savings."
-              />
-            </span>
-            <Badge variant="outline" className="text-blue-700 bg-blue-50 border-blue-200 text-xs">
-              FRED Primary
-            </Badge>
-          </div>
-          <div>
-            <p className="text-3xl font-bold text-gray-900 mt-1">
-              {marketRates.thirtyYear ? `${marketRates.thirtyYear.rate}%` : '6.11%'}
-            </p>
-            <div className="flex items-center gap-1.5 text-xs text-emerald-600 mt-2 font-medium">
-              <ArrowDownRight className="w-3.5 h-3.5" />
-              <span>Down 44 bps from 6-month high</span>
-            </div>
-          </div>
-        </div>
+      {/* FRED Mortgage Rate Bar - Universal KPICard Layout */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 items-stretch">
+        <KPICard
+          title="30-Year Fixed"
+          value={marketRates.thirtyYear ? `${marketRates.thirtyYear.rate}%` : '6.11%'}
+          subtitle="Federal Reserve FRED Benchmark"
+          footerText="Down 44 bps from 6-month high"
+          footerTextColor="text-emerald-600"
+          badgeText="MORTGAGE30US"
+          icon={<Percent className="w-5 h-5" />}
+          iconBgColor="bg-blue-600"
+          tooltip={{
+            title: 'FRED 30-Year Fixed Benchmark (MORTGAGE30US)',
+            formula: '100 bps (Basis Points) = 1.00% APR',
+            description:
+              'Published weekly by the Federal Reserve & Freddie Mac. When this benchmark drops 50–75+ bps (0.50%–0.75%) below your existing loan rate, a refinance typically yields positive monthly savings.',
+          }}
+        />
 
-        <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm h-full min-h-[148px] flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-xs font-semibold text-gray-500 uppercase inline-flex items-center gap-1.5">
-              15-Year Fixed Mortgage
-              <MetricInfoTooltip
-                title="FRED 15-Year Fixed Benchmark (MORTGAGE15US)"
-                formula="Term Spread = 30Y Rate − 15Y Rate"
-                description="15-year loans carry lower interest rates and amortize principal more than twice as fast as 30-year loans—ideal for high-cash-flow properties where you want rapid equity buildup."
-              />
-            </span>
-            <Badge variant="outline" className="text-purple-700 bg-purple-50 border-purple-200 text-xs">
-              Fast Paydown
-            </Badge>
-          </div>
-          <div>
-            <p className="text-3xl font-bold text-gray-900 mt-1">
-              {marketRates.fifteenYear ? `${marketRates.fifteenYear.rate}%` : '5.50%'}
-            </p>
-            <p className="text-xs text-gray-500 mt-2">
-              Spread: -{((marketRates.thirtyYear?.rate || 6.11) - (marketRates.fifteenYear?.rate || 5.5)).toFixed(2)}% lower than 30-year
-            </p>
-          </div>
-        </div>
+        <KPICard
+          title="15-Year Fixed"
+          value={marketRates.fifteenYear ? `${marketRates.fifteenYear.rate}%` : '5.50%'}
+          subtitle={`Spread: -${((marketRates.thirtyYear?.rate || 6.11) - (marketRates.fifteenYear?.rate || 5.5)).toFixed(2)}% vs 30-Year`}
+          footerText="Accelerated Principal Paydown"
+          footerTextColor="text-purple-600"
+          badgeText="MORTGAGE15US"
+          icon={<TrendingUp className="w-5 h-5" />}
+          iconBgColor="bg-purple-600"
+          tooltip={{
+            title: 'FRED 15-Year Fixed Benchmark (MORTGAGE15US)',
+            formula: 'Term Spread = 30Y Rate − 15Y Rate',
+            description:
+              '15-year loans carry lower interest rates and amortize principal more than twice as fast as 30-year loans—ideal for high-cash-flow properties where you want rapid equity buildup.',
+          }}
+        />
 
-        <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm h-full min-h-[148px] flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-xs font-semibold text-gray-500 uppercase inline-flex items-center gap-1.5">
-              5/1 Adjustable (ARM)
-              <MetricInfoTooltip
-                title="5/1 Adjustable Rate Mortgage (ARM)"
-                formula="Fixed for 5 Years → Adjusts Annually Thereafter"
-                description="Commonly used in commercial loans, bridge debt, and value-add repositions. Monitor ARM reset dates closely to refinance into fixed debt before variable adjustments take effect."
-                align="right"
-              />
-            </span>
-            <Badge variant="outline" className="text-amber-700 bg-amber-50 border-amber-200 text-xs">
-              Variable
-            </Badge>
-          </div>
-          <div>
-            <p className="text-3xl font-bold text-gray-900 mt-1">
-              {marketRates.fiveOneARM ? `${marketRates.fiveOneARM.rate}%` : '6.06%'}
-            </p>
-            <p className="text-xs text-gray-500 mt-2">Short-term flip & value-add financing</p>
-          </div>
-        </div>
+        <KPICard
+          title="5/1 ARM Rate"
+          value={marketRates.fiveOneARM ? `${marketRates.fiveOneARM.rate}%` : '6.06%'}
+          subtitle="5-Yr Fixed → Annual Adjustment"
+          footerText="Bridge & Commercial Financing"
+          footerTextColor="text-amber-700"
+          badgeText="Variable"
+          icon={<Flame className="w-5 h-5" />}
+          iconBgColor="bg-amber-600"
+          tooltip={{
+            title: '5/1 Adjustable Rate Mortgage (ARM)',
+            formula: 'Fixed for 5 Years → Adjusts Annually Thereafter',
+            description:
+              'Commonly used in commercial loans, bridge debt, and value-add repositions. Monitor ARM reset dates closely to refinance into fixed debt before variable adjustments take effect.',
+          }}
+        />
       </div>
 
       {/* Tabs */}
