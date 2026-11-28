@@ -41,13 +41,14 @@ export default function KPICard({
   const showTrend = trend !== undefined;
 
   return (
-    <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-gray-100 h-full min-h-[148px] flex flex-col justify-between transition-all duration-200">
-      {/* Top Row: Fixed Single-Line Title + Info Tooltip on Left, Uniform Icon Badge on Right */}
-      <div className="h-8 flex items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1.5 min-w-0">
-          <span className="text-xs font-bold text-gray-500 uppercase tracking-wider whitespace-nowrap truncate">
-            {title}
-          </span>
+    <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-gray-100 h-full min-h-[152px] flex flex-col justify-between transition-all duration-200">
+      {/* Top Row: Full Un-truncated Title on Left, Uniform [ (i) + Icon Badge ] on Right */}
+      <div className="flex items-start justify-between gap-2 min-h-[36px]">
+        <span className="text-xs font-bold text-gray-500 uppercase tracking-wide leading-snug pt-1">
+          {title}
+        </span>
+
+        <div className="flex items-center gap-1.5 shrink-0">
           {tooltip && (
             <MetricInfoTooltip
               title={tooltip.title}
@@ -56,23 +57,23 @@ export default function KPICard({
               align={tooltip.align}
             />
           )}
-        </div>
-        <div
-          className={cn(
-            'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-2xs',
-            iconBgColor
-          )}
-        >
-          <div className="text-white scale-75 flex items-center justify-center">{icon}</div>
+          <div
+            className={cn(
+              'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-2xs',
+              iconBgColor
+            )}
+          >
+            <div className="text-white scale-75 flex items-center justify-center">{icon}</div>
+          </div>
         </div>
       </div>
 
-      {/* Middle Row: Value + Fixed-Height Subtitle */}
+      {/* Middle Row: Primary Metric Value + Full Subtitle */}
       <div className="my-2">
         <p className="text-2xl sm:text-[26px] font-extrabold text-gray-900 tracking-tight tabular-nums leading-tight whitespace-nowrap">
           {value}
         </p>
-        <p className="text-xs text-gray-500 mt-1 truncate h-4 leading-4">
+        <p className="text-xs text-gray-500 mt-1 leading-snug min-h-[16px]">
           {subtitle || '\u00A0'}
         </p>
       </div>
@@ -97,10 +98,10 @@ export default function KPICard({
                   {trend}%
                 </span>
               </div>
-              <span className="text-gray-400 text-[11px] truncate">{trendLabel}</span>
+              <span className="text-gray-400 text-[11px]">{trendLabel}</span>
             </>
           ) : footerText ? (
-            <span className={cn('text-[11px] font-semibold truncate', footerTextColor)}>
+            <span className={cn('text-[11px] font-semibold', footerTextColor)}>
               {footerText}
             </span>
           ) : (

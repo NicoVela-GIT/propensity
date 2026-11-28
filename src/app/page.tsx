@@ -379,7 +379,7 @@ export default function DashboardPage() {
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4 items-stretch">
             <div className="animate-fade-in-up stagger-1 h-full">
               <KPICard
-                title="Portfolio Value"
+                title="Total Portfolio Value"
                 value={formatCurrency(computedTotalValue)}
                 subtitle={`Total Debt: ${formatCurrency(computedTotalDebt)}`}
                 trend={trends.totalValue}
