@@ -19,6 +19,8 @@ import {
   Users,
   Clock,
   Mail,
+  LogOut,
+  LogIn,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,7 +33,7 @@ import { cn } from '@/lib/utils';
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
-  const { user, isDemoMode } = useAuth();
+  const { user, isDemoMode, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState<'profile' | 'appearance' | 'preferences' | 'ai' | 'notifications' | 'team'>('appearance');
 
   // Profile Form State (populated from signed-in account, or empty with generic placeholders)
@@ -281,13 +283,25 @@ export default function SettingsPage() {
           </p>
         </div>
 
-        <Button
-          onClick={handleSave}
-          className="bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium shadow-sm btn-press self-start sm:self-auto cursor-pointer"
-        >
-          <Save className="w-4 h-4" />
-          {savedNotice ? 'Saved!' : 'Save Preferences'}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <Button
+            onClick={handleSave}
+            className="bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium shadow-sm btn-press cursor-pointer"
+          >
+            <Save className="w-4 h-4" />
+            {savedNotice ? 'Saved!' : 'Save Preferences'}
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => signOut()}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium border-gray-200 text-gray-700 hover:bg-gray-100 cursor-pointer"
+          >
+            {user ? <LogOut className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
+            {user ? 'Sign Out' : 'Exit Demo / Sign In'}
+          </Button>
+        </div>
       </div>
 
       {savedNotice && (

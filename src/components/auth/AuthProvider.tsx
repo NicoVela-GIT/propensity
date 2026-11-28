@@ -18,27 +18,26 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const DEMO_STORAGE_KEY = 'propensity_demo_mode';
+const DEMO_SESSION_KEY = 'propensity_demo_session';
+const LEGACY_DEMO_STORAGE_KEY = 'propensity_demo_mode';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [isDemoMode, setIsDemoMode] = useState<boolean>(true);
+  // Default to false so opening the app URL lands on /login unless signed in or demo is explicitly launched
+  const [isDemoMode, setIsDemoMode] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
-    // Check stored demo mode flag
+    // Clear legacy persistent localStorage key that forced new visitors into demo mode
     try {
-      const storedDemo = localStorage.getItem(DEMO_STORAGE_KEY);
-      if (storedDemo === 'false') {
-        setIsDemoMode(false);
-      } else {
-        setIsDemoMode(true);
-      }
+      localStorage.removeItem(LEGACY_DEMO_STORAGE_KEY);
+      const sessionDemo = sessionStorage.getItem(DEMO_SESSION_KEY);
+      setIsDemoMode(sessionDemo === 'true');
     } catch {
-      setIsDemoMode(true);
+      setIsDemoMode(false);
     }
 
     async function initAuth() {
@@ -92,7 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (activeSession?.user) {
           setIsDemoMode(false);
           try {
-            localStorage.setItem(DEMO_STORAGE_KEY, 'false');
+            sessionStorage.removeItem(DEMO_SESSION_KEY);
           } catch {}
         }
       } catch {
@@ -112,7 +111,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (newSession?.user) {
         setIsDemoMode(false);
         try {
-          localStorage.setItem(DEMO_STORAGE_KEY, 'false');
+          sessionStorage.removeItem(DEMO_SESSION_KEY);
         } catch {}
       }
       if (event === 'PASSWORD_RECOVERY') {
@@ -124,7 +123,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       subscription.unsubscribe();
     };
-  }, []);
+  }, [router]);
 
   // Redirect to /login if not authenticated and not in demo mode
   useEffect(() => {
@@ -134,14 +133,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       pathname === '/signup' ||
       pathname?.startsWith('/auth/');
     if (!user && !isDemoMode && !isAuthRoute) {
-      router.push('/login');
+      router.replace('/login');
     }
   }, [user, isDemoMode, loading, pathname, router]);
 
   const enterDemoMode = () => {
     setIsDemoMode(true);
     try {
-      localStorage.setItem(DEMO_STORAGE_KEY, 'true');
+      sessionStorage.setItem(DEMO_SESSION_KEY, 'true');
     } catch {}
     router.push('/');
   };
@@ -156,15 +155,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSession(null);
     setIsDemoMode(false);
     try {
-      localStorage.setItem(DEMO_STORAGE_KEY, 'false');
+      sessionStorage.removeItem(DEMO_SESSION_KEY);
+      localStorage.removeItem(LEGACY_DEMO_STORAGE_KEY);
     } catch {}
     router.push('/login');
   };
 
   const displayName =
     user?.user_metadata?.full_name ||
-    (typeof window !== 'undefined' ? localStorage.getItem('propensity_user_name') : null) ||
-    (user?.email ? user.email.split('@')[0] : 'Nico Vela (Demo)');
+    (user && typeof window !== 'undefined' ? localStorage.getItem('propensity_user_name') : null) ||
+    (user?.email ? user.email.split('@')[0] : 'Beta Tester (Demo)');
 
   const displayEmail = user?.email || 'demo@propensity.io';
 
