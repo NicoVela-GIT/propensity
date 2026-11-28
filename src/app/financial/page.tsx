@@ -34,6 +34,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import MetricInfoTooltip from '@/components/ui/metric-info-tooltip';
 
 // Format values >= $1M as $X.XXM, otherwise $XK
 const formatMilestoneValue = (val: number): string => {
@@ -469,7 +470,14 @@ export default function FinancialAnalysisPage() {
       <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4 items-stretch">
         <div className="bg-white p-4 sm:p-5 rounded-xl border border-gray-100 shadow-xs h-full min-h-[140px] flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2 mb-2">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Net Cash Flow</span>
+            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider inline-flex items-center gap-1.5">
+              Net Cash Flow
+              <MetricInfoTooltip
+                title="Net Operating Cash Flow"
+                formula="Gross Rent − Operating Expenses − Mortgage P&I"
+                description="Your net spendable profit after all property operating costs and monthly debt payments are satisfied."
+              />
+            </span>
             <div className="p-1.5 sm:p-2 bg-emerald-50 rounded-lg text-emerald-600 flex-shrink-0">
               <Wallet className="w-4 h-4" />
             </div>
@@ -482,7 +490,14 @@ export default function FinancialAnalysisPage() {
 
         <div className="bg-white p-4 sm:p-5 rounded-xl border border-gray-100 shadow-xs h-full min-h-[140px] flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2 mb-2">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Annual NOI</span>
+            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider inline-flex items-center gap-1.5">
+              Annual NOI
+              <MetricInfoTooltip
+                title="Net Operating Income (NOI)"
+                formula="(Monthly Gross Rent − Operating Expenses) × 12"
+                description="Pre-debt annual operating income before mortgage payments. Commercial lenders and appraisers use NOI to determine property valuation and DSCR."
+              />
+            </span>
             <div className="p-1.5 sm:p-2 bg-blue-50 rounded-lg text-blue-600 flex-shrink-0">
               <DollarSign className="w-4 h-4" />
             </div>
@@ -495,7 +510,14 @@ export default function FinancialAnalysisPage() {
 
         <div className="bg-white p-4 sm:p-5 rounded-xl border border-gray-100 shadow-xs h-full min-h-[140px] flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2 mb-2">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Cap Rate</span>
+            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider inline-flex items-center gap-1.5">
+              Cap Rate
+              <MetricInfoTooltip
+                title="Capitalization Rate (Cap Rate)"
+                formula="(Annual NOI ÷ Current Market Value) × 100"
+                description="Measures the unlevered yield of your real estate assets independent of debt financing—allowing you to compare properties apples-to-apples."
+              />
+            </span>
             <div className="p-1.5 sm:p-2 bg-purple-50 rounded-lg text-purple-600 flex-shrink-0">
               <Percent className="w-4 h-4" />
             </div>
@@ -508,7 +530,15 @@ export default function FinancialAnalysisPage() {
 
         <div className="bg-white p-4 sm:p-5 rounded-xl border border-gray-100 shadow-xs h-full min-h-[140px] flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2 mb-2">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Cash-on-Cash</span>
+            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider inline-flex items-center gap-1.5">
+              Cash-on-Cash
+              <MetricInfoTooltip
+                title="Cash-on-Cash Return & Weighted ROI"
+                formula="CoC = Annual Cash Flow ÷ Cash Invested | Weighted ROI = Σ(ROI × Cash) ÷ Total Cash"
+                description="Cash-on-Cash measures annual cash yield on your down payment. Weighted ROI includes appreciation and loan paydown weighted by the capital deployed in each asset."
+                align="right"
+              />
+            </span>
             <div className="p-1.5 sm:p-2 bg-amber-50 rounded-lg text-amber-600 flex-shrink-0">
               <TrendingUp className="w-4 h-4" />
             </div>
@@ -525,7 +555,15 @@ export default function FinancialAnalysisPage() {
 
         <div className="bg-white p-4 sm:p-5 rounded-xl border border-gray-100 shadow-xs h-full min-h-[140px] flex flex-col justify-between col-span-2 sm:col-span-1 md:col-span-1 xl:col-span-1">
           <div className="flex items-start justify-between gap-2 mb-2">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">DSCR Coverage</span>
+            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider inline-flex items-center gap-1.5">
+              DSCR Coverage
+              <MetricInfoTooltip
+                title="Debt Service Coverage Ratio (DSCR)"
+                formula="Annual NOI ÷ Annual Mortgage Debt Service"
+                description="Lenders use DSCR to verify that rental income comfortably covers mortgage payments. Most commercial lenders require at least 1.20x–1.25x DSCR to underwrite a loan."
+                align="right"
+              />
+            </span>
             <div className="p-1.5 sm:p-2 bg-cyan-50 rounded-lg text-cyan-600 flex-shrink-0">
               <ShieldCheck className="w-4 h-4" />
             </div>

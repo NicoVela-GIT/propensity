@@ -26,6 +26,7 @@ import {
 import { getAllProperties } from '@/lib/supabase/services/property.service';
 import type { Property } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
+import MetricInfoTooltip from '@/components/ui/metric-info-tooltip';
 import { cn } from '@/lib/utils';
 
 interface MarketRateItem {
@@ -311,7 +312,14 @@ export default function MarketInsightsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch">
         <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm h-full min-h-[148px] flex flex-col justify-between">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-xs font-semibold text-gray-500 uppercase">30-Year Fixed Mortgage</span>
+            <span className="text-xs font-semibold text-gray-500 uppercase inline-flex items-center gap-1.5">
+              30-Year Fixed Mortgage
+              <MetricInfoTooltip
+                title="FRED 30-Year Fixed Benchmark (MORTGAGE30US)"
+                formula="100 bps (Basis Points) = 1.00% APR"
+                description="Published weekly by the Federal Reserve & Freddie Mac. When this benchmark drops 50–75+ bps (0.50%–0.75%) below your existing loan rate, a refinance typically yields positive monthly savings."
+              />
+            </span>
             <Badge variant="outline" className="text-blue-700 bg-blue-50 border-blue-200 text-xs">
               FRED Primary
             </Badge>
@@ -329,7 +337,14 @@ export default function MarketInsightsPage() {
 
         <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm h-full min-h-[148px] flex flex-col justify-between">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-xs font-semibold text-gray-500 uppercase">15-Year Fixed Mortgage</span>
+            <span className="text-xs font-semibold text-gray-500 uppercase inline-flex items-center gap-1.5">
+              15-Year Fixed Mortgage
+              <MetricInfoTooltip
+                title="FRED 15-Year Fixed Benchmark (MORTGAGE15US)"
+                formula="Term Spread = 30Y Rate − 15Y Rate"
+                description="15-year loans carry lower interest rates and amortize principal more than twice as fast as 30-year loans—ideal for high-cash-flow properties where you want rapid equity buildup."
+              />
+            </span>
             <Badge variant="outline" className="text-purple-700 bg-purple-50 border-purple-200 text-xs">
               Fast Paydown
             </Badge>
@@ -346,7 +361,15 @@ export default function MarketInsightsPage() {
 
         <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm h-full min-h-[148px] flex flex-col justify-between">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-xs font-semibold text-gray-500 uppercase">5/1 Adjustable (ARM)</span>
+            <span className="text-xs font-semibold text-gray-500 uppercase inline-flex items-center gap-1.5">
+              5/1 Adjustable (ARM)
+              <MetricInfoTooltip
+                title="5/1 Adjustable Rate Mortgage (ARM)"
+                formula="Fixed for 5 Years → Adjusts Annually Thereafter"
+                description="Commonly used in commercial loans, bridge debt, and value-add repositions. Monitor ARM reset dates closely to refinance into fixed debt before variable adjustments take effect."
+                align="right"
+              />
+            </span>
             <Badge variant="outline" className="text-amber-700 bg-amber-50 border-amber-200 text-xs">
               Variable
             </Badge>
@@ -438,7 +461,14 @@ export default function MarketInsightsPage() {
                     )}>
                       <div>
                         <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-xs font-bold uppercase tracking-wider text-gray-700">Refinance Trigger</span>
+                          <span className="text-xs font-bold uppercase tracking-wider text-gray-700 inline-flex items-center gap-1.5">
+                            Refinance Trigger
+                            <MetricInfoTooltip
+                              title="Rate Arbitrage & Refinance Trigger"
+                              formula="Annual Interest Savings ≈ Loan Balance × (Loan APR − FRED Rate)"
+                              description="Flags properties where your existing mortgage rate exceeds current FRED 30Y or 15Y benchmarks by ≥0.50% and equity is at least 20%."
+                            />
+                          </span>
                           <Badge className={cn(
                             'text-[10px] font-bold px-2 py-0.5',
                             item.refiScore === 'HIGH' ? 'bg-red-600 text-white' :
@@ -474,7 +504,14 @@ export default function MarketInsightsPage() {
                     )}>
                       <div>
                         <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-xs font-bold uppercase tracking-wider text-gray-700">Equity Harvest</span>
+                          <span className="text-xs font-bold uppercase tracking-wider text-gray-700 inline-flex items-center gap-1.5">
+                            Equity Harvest
+                            <MetricInfoTooltip
+                              title="Equity Harvest & IRC §1031 Exchange Capacity"
+                              formula="75% Cash-Out = (Market Value × 0.75) − Loan Balance"
+                              description="As properties appreciate and loans amortize, your Return on Equity (ROE) compresses. Harvesting trapped equity via a 75% LTV cash-out refi or 1031 exchange lets you acquire additional cash-flowing units."
+                            />
+                          </span>
                           <Badge className={cn(
                             'text-[10px] font-bold px-2 py-0.5',
                             item.sellScore === 'HIGH' ? 'bg-purple-600 text-white' :
@@ -510,7 +547,15 @@ export default function MarketInsightsPage() {
                     )}>
                       <div>
                         <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-xs font-bold uppercase tracking-wider text-gray-700">Rent Optimization</span>
+                          <span className="text-xs font-bold uppercase tracking-wider text-gray-700 inline-flex items-center gap-1.5">
+                            Rent Optimization
+                            <MetricInfoTooltip
+                              title="HUD Fair Market Rent (FMR) & Cap Rate Benchmark"
+                              formula="Target Market Rent = max(HUD Local FMR, 0.85% Monthly Value Rule)"
+                              description="Compares your current lease rent against HUD Fair Market Rent benchmarks and regional gross rental yield standards to quantify upside at lease renewal."
+                              align="right"
+                            />
+                          </span>
                           <Badge className={cn(
                             'text-[10px] font-bold px-2 py-0.5',
                             item.rentScore === 'HIGH' ? 'bg-emerald-600 text-white' :

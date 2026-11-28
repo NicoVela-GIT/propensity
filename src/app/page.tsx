@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { KPICard, PortfolioChart, TopPerformingProperties } from '@/components/dashboard';
 import RightPanel from '@/components/layout/RightPanel';
+import MetricInfoTooltip from '@/components/ui/metric-info-tooltip';
 import {
   portfolioMetrics,
   portfolioChartData,
@@ -199,7 +200,7 @@ export default function DashboardPage() {
               )}
             </div>
             <p className="text-gray-600 mt-1">
-              Click any top KPI card below to inspect property-by-property equity, LTV, and cash flow breakdowns
+              Real-time valuation, equity velocity, cash flow performance, and refinance intelligence
             </p>
           </div>
           <div className="flex items-center gap-3 self-start lg:self-auto print:hidden no-print">
@@ -256,7 +257,7 @@ export default function DashboardPage() {
           </div>
         ) : (
           <>
-            {/* Clickable KPI Cards */}
+            {/* Top Summary KPI Cards with Educational (i) Tooltips */}
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5 mb-6 items-stretch">
               <div className="animate-fade-in-up stagger-1 h-full">
                 <KPICard
@@ -266,8 +267,12 @@ export default function DashboardPage() {
                   trend={trends.totalValue}
                   icon={<DollarSign className="w-5 h-5" />}
                   iconBgColor="bg-green-500"
-                  isActive={selectedMetric === 'value'}
-                  onClick={() => toggleMetric('value')}
+                  tooltip={{
+                    title: 'Total Portfolio Market Value',
+                    formula: 'Sum of Current Estimated Market Values',
+                    description:
+                      'Combined market value across all properties in your portfolio based on your latest valuation snapshots. Used alongside your debt balance to determine portfolio Loan-to-Value (LTV).',
+                  }}
                 />
               </div>
               <div className="animate-fade-in-up stagger-2 h-full">
@@ -278,8 +283,12 @@ export default function DashboardPage() {
                   trend={trends.totalEquity}
                   icon={<PieChart className="w-5 h-5" />}
                   iconBgColor="bg-blue-500"
-                  isActive={selectedMetric === 'equity'}
-                  onClick={() => toggleMetric('equity')}
+                  tooltip={{
+                    title: 'Net Portfolio Equity & Tap-able Capital',
+                    formula: 'Net Equity = Market Value − Active Loan Balances',
+                    description:
+                      'Your true ownership stake after subtracting mortgage debt. "Tap-able @ 75% LTV" shows how much tax-free cash you could pull out via a standard 75% LTV investment refinance or deploy into a 1031 exchange.',
+                  }}
                 />
               </div>
               <div className="animate-fade-in-up stagger-3 h-full">
@@ -290,8 +299,12 @@ export default function DashboardPage() {
                   trend={trends.monthlyCashFlow}
                   icon={<Wallet className="w-5 h-5" />}
                   iconBgColor="bg-purple-500"
-                  isActive={selectedMetric === 'cashflow'}
-                  onClick={() => toggleMetric('cashflow')}
+                  tooltip={{
+                    title: 'Net Monthly Operating Cash Flow',
+                    formula: 'Gross Rent − Operating Expenses − Mortgage P&I',
+                    description:
+                      'Your bottom-line monthly profit after paying operating expenses (taxes, insurance, maintenance, management) and monthly mortgage principal & interest.',
+                  }}
                 />
               </div>
               <div className="animate-fade-in-up stagger-4 h-full">
@@ -302,160 +315,182 @@ export default function DashboardPage() {
                   trend={trends.averageROI}
                   icon={<Percent className="w-5 h-5" />}
                   iconBgColor="bg-orange-500"
-                  isActive={selectedMetric === 'roi'}
-                  onClick={() => toggleMetric('roi')}
+                  tooltip={{
+                    title: 'Weighted Portfolio Return on Investment (ROI)',
+                    formula: 'Σ (Property ROI × Cash Invested) ÷ Total Cash Invested',
+                    description:
+                      'Unlike a simple average that treats a small house and a large commercial building equally, Weighted ROI weights each property by how much actual cash you invested—giving you the true return on every dollar you put to work.',
+                    align: 'right',
+                  }}
                 />
               </div>
               <div className="animate-fade-in-up stagger-5 h-full col-span-2 sm:col-span-1 md:col-span-1 2xl:col-span-1">
                 <KPICard
                   title="Properties Owned"
                   value={computedPropertiesOwned.toString()}
-                  subtitle="Click to compare all assets"
+                  subtitle={`${portfolioWithDomain.reduce((s, p) => s + (p.numberOfUnits || p.units?.length || 1), 0)} total income units`}
                   trend={trends.propertiesOwned}
                   trendLabel="vs last month"
                   icon={<Building2 className="w-5 h-5" />}
                   iconBgColor="bg-cyan-500"
-                  isActive={selectedMetric === 'properties'}
-                  onClick={() => toggleMetric('properties')}
                 />
               </div>
             </div>
 
-            {/* Interactive Drill-Down Breakdown Panel (Expanded when any KPI Card is clicked, and always visible in Print Report) */}
-            <div
-              className={`bg-white rounded-2xl border-2 border-blue-100 shadow-md p-5 sm:p-6 mb-8 animate-fade-in-up ${
-                !selectedMetric ? 'hidden print:block' : ''
-              }`}
-            >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-gray-100">
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-2 bg-blue-50 text-blue-600 rounded-lg print:hidden">
-                      <Layers className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-base sm:text-lg font-bold text-gray-900">
-                        {(selectedMetric === 'equity' || !selectedMetric) && 'Individual Property Equity, LTV & Cash-Out Breakdown'}
-                        {selectedMetric === 'value' && 'Portfolio Valuation & Appreciation Breakdown by Property'}
-                        {selectedMetric === 'cashflow' && 'Monthly Rent, Expenses, Debt Service & Net Cash Flow Breakdown'}
-                        {selectedMetric === 'roi' && 'Cash Invested, Appreciation & Total ROI Breakdown'}
-                        {selectedMetric === 'properties' && 'Complete Portfolio Asset Summary'}
-                      </h3>
-                      <p className="text-xs text-gray-500 print:hidden">
-                        Click any property address to inspect or edit its loan, valuation, or rent roll
-                      </p>
-                    </div>
+            {/* Static Property-by-Property Equity, Cash Invested, LTV & Total ROI Breakdown Card */}
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-xs p-5 sm:p-6 mb-8 animate-fade-in-up">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-gray-100">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 bg-blue-50 text-blue-600 rounded-lg print:hidden">
+                    <Layers className="w-5 h-5" />
                   </div>
-
-                  <div className="flex items-center gap-2 print:hidden no-print">
-                    <Link
-                      href="/financial"
-                      className="text-xs font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors"
-                    >
-                      Open Full Financial Analysis
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedMetric(null)}
-                      className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-100 cursor-pointer"
-                      title="Close breakdown"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
+                  <div>
+                    <h3 className="text-base sm:text-lg font-bold text-gray-900">
+                      Cash Invested, Equity, LTV &amp; Total ROI Breakdown
+                    </h3>
+                    <p className="text-xs text-gray-500 print:hidden">
+                      Property-by-property breakdown of capital deployed, trapped equity, 75% LTV refinance capacity, and weighted return
+                    </p>
                   </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-sm">
-                    <thead>
-                      <tr className="border-b border-gray-200 text-xs font-semibold uppercase tracking-wider text-gray-500 bg-gray-50/70">
-                        <th className="py-3 px-3 rounded-tl-lg">Property</th>
-                        <th className="py-3 px-3 text-right">Purchase Price</th>
-                        <th className="py-3 px-3 text-right">Current Value</th>
-                        <th className="py-3 px-3 text-right">Loan Balance</th>
-                        <th className="py-3 px-3 text-right">Net Equity ($)</th>
-                        <th className="py-3 px-3 text-right">Equity % / LTV</th>
-                        <th className="py-3 px-3 text-right">Tap-able @ 75% LTV</th>
-                        <th className="py-3 px-3 text-right">Net Cash Flow</th>
-                        <th className="py-3 px-3 text-right rounded-tr-lg">Loan Rate</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {portfolioWithDomain.map((item) => (
-                        <tr key={item.id} className="hover:bg-blue-50/30 transition-colors">
-                          <td className="py-3 px-3 font-semibold text-gray-900">
-                            <Link
-                              href={`/properties/${item.id}/edit`}
-                              className="hover:text-blue-600 flex items-center gap-1.5"
-                            >
-                              <span>{item.address}</span>
-                              <span className="text-xs font-normal text-gray-500">
-                                ({item.city}, {item.state})
-                              </span>
-                            </Link>
-                          </td>
-                          <td className="py-3 px-3 text-right text-gray-600">
-                            {formatFullCurrency(item.purchasePrice)}
-                          </td>
-                          <td className="py-3 px-3 text-right font-semibold text-gray-900">
-                            {formatFullCurrency(item.currentValue)}
-                          </td>
-                          <td className="py-3 px-3 text-right text-gray-600">
-                            {formatFullCurrency(item.mortgageBalance || 0)}
-                          </td>
-                          <td className="py-3 px-3 text-right font-bold text-blue-600">
-                            {formatFullCurrency(item.computedEquity)}
-                          </td>
-                          <td className="py-3 px-3 text-right">
-                            <span className="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-xs">
-                              {item.computedEquityPct.toFixed(1)}% Eq
-                            </span>
-                            <span className="text-xs text-gray-400 ml-1">
-                              ({item.computedLtvPct.toFixed(0)}% LTV)
-                            </span>
-                          </td>
-                          <td className="py-3 px-3 text-right font-semibold text-indigo-600">
-                            {item.tapableEquity75Ltv > 0
-                              ? formatFullCurrency(item.tapableEquity75Ltv)
-                              : '$0'}
-                          </td>
-                          <td className="py-3 px-3 text-right font-semibold text-emerald-600">
-                            {formatFullCurrency(item.computedCashFlow)}/mo
-                          </td>
-                          <td className="py-3 px-3 text-right text-gray-700 font-mono text-xs">
-                            {item.interestRate ? `${item.interestRate}%` : '6.5%'}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                    <tfoot>
-                      <tr className="border-t-2 border-gray-200 font-bold text-gray-900 bg-gray-50/80">
-                        <td className="py-3 px-3">Portfolio Total ({properties.length} Properties)</td>
-                        <td className="py-3 px-3 text-right">
-                          {formatFullCurrency(properties.reduce((s, p) => s + p.purchasePrice, 0))}
-                        </td>
-                        <td className="py-3 px-3 text-right">{formatFullCurrency(computedTotalValue)}</td>
-                        <td className="py-3 px-3 text-right">{formatFullCurrency(computedTotalDebt)}</td>
-                        <td className="py-3 px-3 text-right text-blue-600">
-                          {formatFullCurrency(computedTotalEquity)}
-                        </td>
-                        <td className="py-3 px-3 text-right text-xs">
-                          {computedTotalValue > 0
-                            ? `${((computedTotalEquity / computedTotalValue) * 100).toFixed(1)}% Eq`
-                            : '0%'}
-                        </td>
-                        <td className="py-3 px-3 text-right text-indigo-600">
-                          {formatFullCurrency(computedTapableEquity)}
-                        </td>
-                        <td className="py-3 px-3 text-right text-emerald-600">
-                          {formatFullCurrency(computedMonthlyCashFlow)}/mo
-                        </td>
-                        <td className="py-3 px-3 text-right text-xs text-gray-500">—</td>
-                      </tr>
-                    </tfoot>
-                  </table>
+                <div className="flex items-center gap-2 print:hidden no-print">
+                  <Link
+                    href="/financial"
+                    className="text-xs font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors"
+                  >
+                    Open Full Financial Analysis
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
               </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-gray-200 text-xs font-semibold uppercase tracking-wider text-gray-500 bg-gray-50/70">
+                      <th className="py-3 px-3 rounded-tl-lg">Property</th>
+                      <th className="py-3 px-3 text-right">Cash Invested</th>
+                      <th className="py-3 px-3 text-right">Current Value</th>
+                      <th className="py-3 px-3 text-right">Loan Balance</th>
+                      <th className="py-3 px-3 text-right">Net Equity ($)</th>
+                      <th className="py-3 px-3 text-right">
+                        <span className="inline-flex items-center justify-end gap-1">
+                          Equity % / LTV
+                          <MetricInfoTooltip
+                            title="Equity Percentage & Loan-to-Value (LTV)"
+                            formula="LTV = Loan Balance ÷ Current Value"
+                            description="LTV measures leverage. Lenders typically allow cash-out refinancing up to 75% LTV (meaning you retain at least 25% equity in the property)."
+                            align="right"
+                          />
+                        </span>
+                      </th>
+                      <th className="py-3 px-3 text-right">
+                        <span className="inline-flex items-center justify-end gap-1">
+                          Tap-able @ 75% LTV
+                          <MetricInfoTooltip
+                            title="Tap-able Equity at 75% LTV"
+                            formula="(Current Value × 0.75) − Loan Balance"
+                            description="The maximum tax-free cash you can extract via a standard 75% LTV cash-out refinance to fund your next acquisition."
+                            align="right"
+                          />
+                        </span>
+                      </th>
+                      <th className="py-3 px-3 text-right">Net Cash Flow</th>
+                      <th className="py-3 px-3 text-right rounded-tr-lg">
+                        <span className="inline-flex items-center justify-end gap-1">
+                          Total ROI
+                          <MetricInfoTooltip
+                            title="Annualized Total Property ROI & Weighted Portfolio ROI"
+                            formula="(Annual Cash Flow + Appreciation + Principal Paydown) ÷ Cash Invested"
+                            description="Measures the complete annual return on your initial cash invested. The Portfolio Total row weights each property's ROI by its Cash Invested."
+                            align="right"
+                          />
+                        </span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {portfolioWithDomain.map((item) => (
+                      <tr key={item.id} className="hover:bg-blue-50/30 transition-colors">
+                        <td className="py-3 px-3 font-semibold text-gray-900">
+                          <Link
+                            href={`/properties/${item.id}`}
+                            className="hover:text-blue-600 flex items-center gap-1.5"
+                          >
+                            <span>{item.address}</span>
+                            <span className="text-xs font-normal text-gray-500">
+                              ({item.city}, {item.state})
+                            </span>
+                          </Link>
+                        </td>
+                        <td className="py-3 px-3 text-right text-gray-600">
+                          {formatFullCurrency(item.cashInvested)}
+                        </td>
+                        <td className="py-3 px-3 text-right font-semibold text-gray-900">
+                          {formatFullCurrency(item.currentValue)}
+                        </td>
+                        <td className="py-3 px-3 text-right text-gray-600">
+                          {formatFullCurrency(item.mortgageBalance || 0)}
+                          <span className="text-[11px] text-gray-400 block font-mono">
+                            {item.interestRate ? `${item.interestRate}% APR` : '6.5% APR'}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 text-right font-bold text-blue-600">
+                          {formatFullCurrency(item.computedEquity)}
+                        </td>
+                        <td className="py-3 px-3 text-right">
+                          <span className="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-xs">
+                            {item.computedEquityPct.toFixed(1)}% Eq
+                          </span>
+                          <span className="text-xs text-gray-400 ml-1">
+                            ({item.computedLtvPct.toFixed(0)}% LTV)
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 text-right font-semibold text-indigo-600">
+                          {item.tapableEquity75Ltv > 0
+                            ? formatFullCurrency(item.tapableEquity75Ltv)
+                            : '$0'}
+                        </td>
+                        <td className="py-3 px-3 text-right font-semibold text-emerald-600">
+                          {formatFullCurrency(item.computedCashFlow)}/mo
+                        </td>
+                        <td className="py-3 px-3 text-right font-bold text-amber-700">
+                          {item.roi}%
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t-2 border-gray-200 font-bold text-gray-900 bg-gray-50/80">
+                      <td className="py-3 px-3">Portfolio Total ({properties.length} Properties)</td>
+                      <td className="py-3 px-3 text-right">
+                        {formatFullCurrency(portfolioWithDomain.reduce((s, p) => s + p.cashInvested, 0))}
+                      </td>
+                      <td className="py-3 px-3 text-right">{formatFullCurrency(computedTotalValue)}</td>
+                      <td className="py-3 px-3 text-right">{formatFullCurrency(computedTotalDebt)}</td>
+                      <td className="py-3 px-3 text-right text-blue-600">
+                        {formatFullCurrency(computedTotalEquity)}
+                      </td>
+                      <td className="py-3 px-3 text-right text-xs">
+                        {computedTotalValue > 0
+                          ? `${((computedTotalEquity / computedTotalValue) * 100).toFixed(1)}% Eq (${((computedTotalDebt / computedTotalValue) * 100).toFixed(0)}% LTV)`
+                          : '0%'}
+                      </td>
+                      <td className="py-3 px-3 text-right text-indigo-600">
+                        {formatFullCurrency(computedTapableEquity)}
+                      </td>
+                      <td className="py-3 px-3 text-right text-emerald-600">
+                        {formatFullCurrency(computedMonthlyCashFlow)}/mo
+                      </td>
+                      <td className="py-3 px-3 text-right text-amber-700">
+                        {computedAverageROI.toFixed(1)}% Weighted
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
 
             {/* Portfolio Chart */}
             <div className="mb-8 animate-fade-in-up" style={{ animationDelay: '300ms' }}>

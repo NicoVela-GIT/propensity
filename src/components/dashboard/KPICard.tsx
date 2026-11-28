@@ -1,7 +1,8 @@
 'use client';
 
-import { TrendingUp, TrendingDown, ChevronDown } from 'lucide-react';
+import { TrendingUp, TrendingDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import MetricInfoTooltip from '@/components/ui/metric-info-tooltip';
 
 interface KPICardProps {
   title: string;
@@ -10,9 +11,13 @@ interface KPICardProps {
   trendLabel?: string;
   icon: React.ReactNode;
   iconBgColor?: string;
-  onClick?: () => void;
-  isActive?: boolean;
   subtitle?: string;
+  tooltip?: {
+    title: string;
+    formula?: string;
+    description: string;
+    align?: 'left' | 'center' | 'right';
+  };
 }
 
 export default function KPICard({
@@ -22,42 +27,30 @@ export default function KPICard({
   trendLabel = 'vs last month',
   icon,
   iconBgColor = 'bg-green-500',
-  onClick,
-  isActive = false,
   subtitle,
+  tooltip,
 }: KPICardProps) {
   const isPositive = trend !== undefined && trend > 0;
   const isNegative = trend !== undefined && trend < 0;
   const showTrend = trend !== undefined;
 
   return (
-    <div
-      onClick={onClick}
-      role={onClick ? 'button' : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      onKeyDown={
-        onClick
-          ? (e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onClick();
-              }
-            }
-          : undefined
-      }
-      className={cn(
-        'bg-white rounded-xl p-4 sm:p-5 shadow-xs border h-full min-h-[140px] flex flex-col justify-between transition-all duration-200',
-        onClick && 'cursor-pointer card-hover hover:border-blue-300',
-        isActive
-          ? 'border-blue-600 ring-2 ring-blue-500/20 bg-blue-50/10'
-          : 'border-gray-100'
-      )}
-    >
-      {/* Top Row: Title + Icon Badge */}
+    <div className="bg-white rounded-xl p-4 sm:p-5 shadow-xs border border-gray-100 h-full min-h-[140px] flex flex-col justify-between transition-all duration-200">
+      {/* Top Row: Title + Info Tooltip + Icon Badge */}
       <div className="flex items-start justify-between gap-2 mb-2">
-        <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider leading-tight flex-1">
-          {title}
-        </span>
+        <div className="flex items-center gap-1.5 flex-1 min-w-0">
+          <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider leading-tight">
+            {title}
+          </span>
+          {tooltip && (
+            <MetricInfoTooltip
+              title={tooltip.title}
+              formula={tooltip.formula}
+              description={tooltip.description}
+              align={tooltip.align || 'left'}
+            />
+          )}
+        </div>
         <div
           className={cn(
             'w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center flex-shrink-0',
@@ -68,7 +61,7 @@ export default function KPICard({
         </div>
       </div>
 
-      {/* Middle: Full-width Value (Never Truncated) */}
+      {/* Middle: Full-width Value */}
       <div className="my-1">
         <p className="text-xl sm:text-2xl xl:text-3xl font-extrabold text-gray-900 tracking-tight whitespace-nowrap">
           {value}
@@ -78,7 +71,7 @@ export default function KPICard({
         )}
       </div>
 
-      {/* Bottom: Trend Indicator + Click Cue */}
+      {/* Bottom: Trend Indicator */}
       <div className="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between gap-1.5 flex-wrap text-xs">
         <div className="flex items-center gap-1.5">
           {showTrend ? (
@@ -108,13 +101,6 @@ export default function KPICard({
             <span className="text-gray-400 text-[11px]">Stable</span>
           )}
         </div>
-
-        {onClick && (
-          <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-blue-600">
-            Details
-            <ChevronDown className={cn('w-3.5 h-3.5 transition-transform', isActive && 'rotate-180')} />
-          </span>
-        )}
       </div>
     </div>
   );
