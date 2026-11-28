@@ -145,7 +145,7 @@ export default function AIChatDrawer() {
       {/* Floating AI Trigger Button */}
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-20 lg:bottom-6 right-6 z-40 bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-3.5 sm:px-4 sm:py-3 rounded-full shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-200 flex items-center gap-2.5 btn-press border border-blue-400/30"
+        className="print:hidden no-print fixed bottom-20 lg:bottom-6 right-6 z-40 bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-3.5 sm:px-4 sm:py-3 rounded-full shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-200 flex items-center gap-2.5 btn-press border border-blue-400/30"
         title="Ask Propensity AI Advisor"
       >
         <Sparkles className="w-5 h-5 text-amber-300 animate-pulse" />

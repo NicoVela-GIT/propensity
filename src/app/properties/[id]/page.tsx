@@ -3,7 +3,7 @@
 import { useParams, useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, MapPin, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, MapPin, Pencil, Trash2, Printer } from 'lucide-react';
 import {
   PropertyOverview,
   FinancialPerformance,
@@ -145,11 +145,14 @@ export default function PropertyDetailPage() {
             <div className="flex items-start gap-4 animate-fade-in-up">
               <button
                 onClick={() => router.push('/properties')}
-                className="p-2 -ml-2 rounded-lg hover:bg-gray-100 transition-colors mt-1"
+                className="p-2 -ml-2 rounded-lg hover:bg-gray-100 transition-colors mt-1 print:hidden no-print"
               >
                 <ArrowLeft className="w-5 h-5 text-gray-600" />
               </button>
               <div>
+                <p className="hidden print:block text-[10px] font-bold uppercase tracking-widest text-blue-700 mb-1">
+                  Propensity Real Estate Intelligence &bull; Individual Property Underwriting Sheet
+                </p>
                 <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
                   {property.address}
                 </h1>
@@ -171,7 +174,15 @@ export default function PropertyDetailPage() {
             </div>
 
             {/* Right: Action buttons */}
-            <div className="flex items-center gap-3 animate-fade-in-up" style={{ animationDelay: '50ms' }}>
+            <div className="flex items-center gap-3 animate-fade-in-up print:hidden no-print" style={{ animationDelay: '50ms' }}>
+              <Button
+                variant="outline"
+                onClick={() => typeof window !== 'undefined' && window.print()}
+                className="flex items-center gap-2 border-gray-200 text-gray-700 hover:bg-gray-50 btn-press cursor-pointer"
+              >
+                <Printer className="w-4 h-4" />
+                Print Report
+              </Button>
               <Link
                 href={`/properties/${property.id}/edit`}
                 className="inline-flex items-center px-4 py-2 rounded-md text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 btn-press"
@@ -182,7 +193,7 @@ export default function PropertyDetailPage() {
               <Button
                 variant="outline"
                 onClick={handleDelete}
-                className="text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300 btn-press"
+                className="text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300 btn-press cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
               </Button>

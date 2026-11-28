@@ -28,6 +28,7 @@ import {
 } from 'recharts';
 import { getAllProperties } from '@/lib/supabase/services/property.service';
 import { formatCurrency, formatFullCurrency } from '@/lib/data';
+import { useAuth } from '@/components/auth/AuthProvider';
 import type { Property } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -44,6 +45,7 @@ const formatMilestoneValue = (val: number): string => {
 };
 
 export default function FinancialAnalysisPage() {
+  const { user, displayName } = useAuth();
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'cashflow' | 'calculator' | 'growth' | 'sensitivity' | 'allocation'>('cashflow');
@@ -292,68 +294,115 @@ export default function FinancialAnalysisPage() {
     };
   }, [properties, selectedSensitivityPropId]);
 
-  // Export CSV Functionality
+  // Export CSV Functionality (Blob download with UTF-8 BOM & Portfolio Totals row)
   const handleExportCSV = () => {
     if (properties.length === 0) return;
+
+    const escapeCsv = (val: string | number) => {
+      const str = String(val ?? '');
+      return `"${str.replace(/"/g, '""')}"`;
+    };
 
     const headers = [
       'Address',
       'City',
       'State',
-      'Type',
-      'Current Value',
-      'Purchase Price',
-      'Mortgage Balance',
-      'Equity',
-      'Monthly Rent',
-      'Monthly Expenses',
-      'Mortgage Payment',
-      'Net Monthly Cash Flow',
-      'Annual NOI',
+      'Property Type',
+      'Current Value ($)',
+      'Purchase Price ($)',
+      'Mortgage Balance ($)',
+      'Interest Rate (%)',
+      'Net Equity ($)',
+      'LTV (%)',
+      'Tap-able Equity @ 75% LTV ($)',
+      'Monthly Gross Rent ($)',
+      'Monthly Operating Expenses ($)',
+      'Monthly Mortgage P&I ($)',
+      'Net Monthly Cash Flow ($)',
+      'Annual NOI ($)',
       'Cap Rate (%)',
       'Cash on Cash ROI (%)',
     ];
 
     const rows = properties.map(p => {
-      const equity = p.currentValue - (p.mortgageBalance || 0);
+      const debtBal = p.mortgageBalance || 0;
+      const equity = p.currentValue - debtBal;
+      const ltv = p.currentValue > 0 ? ((debtBal / p.currentValue) * 100).toFixed(1) : '0.0';
+      const tap75 = Math.max(0, Math.round(p.currentValue * 0.75 - debtBal));
       const rent = p.monthlyIncome || 0;
       const exp = p.monthlyExpenses || 0;
-      const debt = p.mortgagePayment || 0;
-      const netMonthly = rent - exp - debt;
+      const debtPmt = p.mortgagePayment || 0;
+      const netMonthly = rent - exp - debtPmt;
       const noi = (rent - exp) * 12;
-      const capRate = p.currentValue > 0 ? ((noi / p.currentValue) * 100).toFixed(2) : '0';
-      const initialCash = p.downPayment || (p.purchasePrice - (p.mortgageBalance || 0));
+      const capRate = p.currentValue > 0 ? ((noi / p.currentValue) * 100).toFixed(2) : '0.00';
+      const initialCash = p.downPayment || (p.purchasePrice - debtBal);
       const coc = initialCash > 0
         ? (((netMonthly * 12) / initialCash) * 100).toFixed(2)
-        : netMonthly > 0 ? 'Infinite (100% Financed)' : '0';
+        : netMonthly > 0 ? 'Infinite (100% Financed)' : '0.00';
 
       return [
-        `"${p.address}"`,
-        `"${p.city}"`,
-        `"${p.state}"`,
-        `"${p.propertyType}"`,
+        escapeCsv(p.address),
+        escapeCsv(p.city),
+        escapeCsv(p.state),
+        escapeCsv(p.propertyType),
         p.currentValue,
         p.purchasePrice,
-        p.mortgageBalance || 0,
+        debtBal,
+        (p.interestRate || 6.5).toFixed(2),
         equity,
+        ltv,
+        tap75,
         rent,
         exp,
-        debt,
+        debtPmt,
         netMonthly,
         noi,
         capRate,
-        coc,
+        escapeCsv(coc),
       ].join(',');
     });
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
-    const encodedUri = encodeURI(csvContent);
+    const totalPurchase = properties.reduce((s, p) => s + p.purchasePrice, 0);
+    const totalTap75 = properties.reduce(
+      (s, p) => s + Math.max(0, Math.round(p.currentValue * 0.75 - (p.mortgageBalance || 0))),
+      0
+    );
+
+    const totalsRow = [
+      escapeCsv('PORTFOLIO TOTAL / WEIGHTED AVG'),
+      escapeCsv(`${properties.length} Properties`),
+      escapeCsv('-'),
+      escapeCsv('All Assets'),
+      financials.totalValue,
+      totalPurchase,
+      financials.totalDebt,
+      sensitivityContext.baseRate.toFixed(2),
+      financials.totalEquity,
+      financials.ltv.toFixed(1),
+      totalTap75,
+      financials.monthlyGrossRent,
+      financials.monthlyExpenses,
+      financials.monthlyDebtService,
+      financials.monthlyNetCashFlow,
+      financials.annualNOI,
+      financials.capRate.toFixed(2),
+      escapeCsv(
+        financials.isInfinitePortfolioCoC
+          ? 'Infinite (100% Financed)'
+          : financials.cashOnCash.toFixed(2)
+      ),
+    ].join(',');
+
+    const csvString = '\uFEFF' + [headers.join(','), ...rows, totalsRow].join('\n');
+    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `propensity_financial_report_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `propensity_financial_sreo_report_${new Date().toISOString().split('T')[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const handlePrint = () => {
@@ -371,7 +420,9 @@ export default function FinancialAnalysisPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-8">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-8 print:p-0 print:space-y-6">
+      {/* Interactive Screen Layout (Hidden during PDF Print) */}
+      <div className="space-y-8 print:hidden no-print">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 animate-fade-in-up">
         <div>
@@ -386,7 +437,7 @@ export default function FinancialAnalysisPage() {
           <Button
             variant="outline"
             onClick={handleExportCSV}
-            className="flex items-center gap-2 border-gray-200 text-gray-700 hover:bg-gray-50 btn-press shadow-sm"
+            className="flex items-center gap-2 border-gray-200 text-gray-700 hover:bg-gray-50 btn-press shadow-sm cursor-pointer"
           >
             <Download className="w-4 h-4" />
             Export CSV
@@ -394,7 +445,7 @@ export default function FinancialAnalysisPage() {
           <Button
             variant="outline"
             onClick={handlePrint}
-            className="flex items-center gap-2 border-gray-200 text-gray-700 hover:bg-gray-50 btn-press shadow-sm"
+            className="flex items-center gap-2 border-gray-200 text-gray-700 hover:bg-gray-50 btn-press shadow-sm cursor-pointer"
           >
             <Printer className="w-4 h-4" />
             Print Report
@@ -1159,6 +1210,259 @@ export default function FinancialAnalysisPage() {
           </div>
         </div>
       )}
+      </div>
+
+      {/* =====================================================================
+          INSTITUTIONAL LENDER-READY PRINT / PDF REPORT (Visible in @media print)
+          ===================================================================== */}
+      <div className="hidden print:block space-y-5 text-slate-900 text-xs">
+        {/* Letterhead Header */}
+        <div className="border-b-2 border-slate-900 pb-3 flex items-end justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-blue-700">
+              Propensity Real Estate Intelligence &bull; Institutional Underwriting Packet
+            </p>
+            <h1 className="text-xl font-extrabold text-slate-900 mt-0.5">
+              Schedule of Real Estate Owned (SREO) &amp; Financial Performance Report
+            </h1>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Prepared For: <strong className="text-slate-900">{displayName}</strong>
+              {user?.user_metadata?.company ? ` (${user.user_metadata.company})` : ''} &bull; Active Assets:{' '}
+              <strong className="text-slate-900">{properties.length} Properties</strong>
+            </p>
+          </div>
+          <div className="text-right text-[11px] text-slate-600">
+            <p className="font-semibold text-slate-900">
+              Date: {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+            </p>
+            <p>Currency: USD ($)</p>
+          </div>
+        </div>
+
+        {/* Executive Portfolio Summary Grid (6 columns) */}
+        <div className="grid grid-cols-6 gap-2 print-avoid-break">
+          <div className="border border-slate-300 rounded-lg p-2.5 bg-slate-50">
+            <span className="text-[10px] font-bold uppercase text-slate-500 block">Portfolio Value</span>
+            <span className="text-sm font-extrabold text-slate-900 block mt-0.5">
+              ${financials.totalValue.toLocaleString()}
+            </span>
+            <span className="text-[10px] text-slate-500">{properties.length} Active Assets</span>
+          </div>
+          <div className="border border-slate-300 rounded-lg p-2.5 bg-slate-50">
+            <span className="text-[10px] font-bold uppercase text-slate-500 block">Total Equity</span>
+            <span className="text-sm font-extrabold text-emerald-700 block mt-0.5">
+              ${financials.totalEquity.toLocaleString()}
+            </span>
+            <span className="text-[10px] text-slate-500">
+              {(100 - financials.ltv).toFixed(1)}% Equity Ratio
+            </span>
+          </div>
+          <div className="border border-slate-300 rounded-lg p-2.5 bg-slate-50">
+            <span className="text-[10px] font-bold uppercase text-slate-500 block">Total Debt / LTV</span>
+            <span className="text-sm font-extrabold text-slate-900 block mt-0.5">
+              ${financials.totalDebt.toLocaleString()}
+            </span>
+            <span className="text-[10px] text-slate-500">{financials.ltv.toFixed(1)}% Portfolio LTV</span>
+          </div>
+          <div className="border border-slate-300 rounded-lg p-2.5 bg-slate-50">
+            <span className="text-[10px] font-bold uppercase text-slate-500 block">Annual NOI</span>
+            <span className="text-sm font-extrabold text-slate-900 block mt-0.5">
+              ${financials.annualNOI.toLocaleString()}/yr
+            </span>
+            <span className="text-[10px] text-slate-500">
+              ${(financials.monthlyGrossRent - financials.monthlyExpenses).toLocaleString()}/mo pre-debt
+            </span>
+          </div>
+          <div className="border border-slate-300 rounded-lg p-2.5 bg-slate-50">
+            <span className="text-[10px] font-bold uppercase text-slate-500 block">Net Cash Flow</span>
+            <span className="text-sm font-extrabold text-emerald-700 block mt-0.5">
+              ${financials.monthlyNetCashFlow.toLocaleString()}/mo
+            </span>
+            <span className="text-[10px] text-slate-500">
+              ${financials.annualNetCashFlow.toLocaleString()}/yr net
+            </span>
+          </div>
+          <div className="border border-slate-300 rounded-lg p-2.5 bg-slate-50">
+            <span className="text-[10px] font-bold uppercase text-slate-500 block">Cap Rate &amp; DSCR</span>
+            <span className="text-sm font-extrabold text-blue-800 block mt-0.5">
+              {financials.capRate.toFixed(2)}% / {financials.dscr.toFixed(2)}x
+            </span>
+            <span className="text-[10px] text-slate-500">
+              CoC: {financials.isInfinitePortfolioCoC ? '∞' : `${financials.cashOnCash.toFixed(1)}%`}
+            </span>
+          </div>
+        </div>
+
+        {/* Section 1: Schedule of Real Estate Owned (SREO) - Operating Performance & Valuation */}
+        <div className="print-avoid-break">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5 border-b border-slate-300 pb-1">
+            1. Schedule of Real Estate Owned (SREO) — Valuation, Debt, Equity &amp; Monthly Operating Cash Flow
+          </h2>
+          <table className="w-full border border-slate-300 text-[11px]">
+            <thead>
+              <tr className="bg-slate-100 border-b border-slate-300 text-left font-bold text-slate-700">
+                <th className="py-1.5 px-2">Property Address</th>
+                <th className="py-1.5 px-2">Type</th>
+                <th className="py-1.5 px-2 text-right">Market Value</th>
+                <th className="py-1.5 px-2 text-right">Loan Balance</th>
+                <th className="py-1.5 px-2 text-right">Net Equity (LTV)</th>
+                <th className="py-1.5 px-2 text-right">75% Cash-Out</th>
+                <th className="py-1.5 px-2 text-right">Gross Rent</th>
+                <th className="py-1.5 px-2 text-right">OpEx</th>
+                <th className="py-1.5 px-2 text-right">Debt P&amp;I</th>
+                <th className="py-1.5 px-2 text-right">Net Flow/Mo</th>
+                <th className="py-1.5 px-2 text-right">Cap / CoC</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {properties.map((p) => {
+                const debtBal = p.mortgageBalance || 0;
+                const eq = p.currentValue - debtBal;
+                const ltv = p.currentValue > 0 ? (debtBal / p.currentValue) * 100 : 0;
+                const tap75 = Math.max(0, Math.round(p.currentValue * 0.75 - debtBal));
+                const rent = p.monthlyIncome || 0;
+                const exp = p.monthlyExpenses || 0;
+                const debtPmt = p.mortgagePayment || 0;
+                const netMo = rent - exp - debtPmt;
+                const noiYr = (rent - exp) * 12;
+                const cap = p.currentValue > 0 ? (noiYr / p.currentValue) * 100 : 0;
+                const invested = p.downPayment || (p.purchasePrice - debtBal);
+                const coc = invested > 0 ? ((netMo * 12) / invested) * 100 : 0;
+                const isInf = invested === 0 && netMo > 0;
+
+                return (
+                  <tr key={p.id}>
+                    <td className="py-1.5 px-2 font-semibold text-slate-900">
+                      {p.address}{' '}
+                      <span className="font-normal text-slate-500">
+                        ({p.city}, {p.state})
+                      </span>
+                    </td>
+                    <td className="py-1.5 px-2 capitalize text-slate-700">{p.propertyType}</td>
+                    <td className="py-1.5 px-2 text-right font-medium">${p.currentValue.toLocaleString()}</td>
+                    <td className="py-1.5 px-2 text-right text-slate-700">
+                      ${debtBal.toLocaleString()}{' '}
+                      <span className="text-[10px] text-slate-500">({(p.interestRate || 6.5).toFixed(2)}%)</span>
+                    </td>
+                    <td className="py-1.5 px-2 text-right font-semibold text-emerald-800">
+                      ${eq.toLocaleString()} <span className="text-[10px] text-slate-500">({ltv.toFixed(0)}%)</span>
+                    </td>
+                    <td className="py-1.5 px-2 text-right font-medium text-blue-800">${tap75.toLocaleString()}</td>
+                    <td className="py-1.5 px-2 text-right">${rent.toLocaleString()}</td>
+                    <td className="py-1.5 px-2 text-right text-red-700">-${exp.toLocaleString()}</td>
+                    <td className="py-1.5 px-2 text-right text-orange-800">-${debtPmt.toLocaleString()}</td>
+                    <td className="py-1.5 px-2 text-right font-bold text-emerald-800">
+                      {netMo >= 0 ? '+' : ''}${netMo.toLocaleString()}
+                    </td>
+                    <td className="py-1.5 px-2 text-right">
+                      {cap.toFixed(1)}% / {isInf ? '∞' : `${coc.toFixed(1)}%`}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot>
+              <tr className="bg-slate-100 border-t-2 border-slate-400 font-bold text-slate-900">
+                <td className="py-2 px-2">PORTFOLIO TOTALS ({properties.length} Assets)</td>
+                <td className="py-2 px-2">All</td>
+                <td className="py-2 px-2 text-right">${financials.totalValue.toLocaleString()}</td>
+                <td className="py-2 px-2 text-right">
+                  ${financials.totalDebt.toLocaleString()} ({sensitivityContext.baseRate.toFixed(2)}%)
+                </td>
+                <td className="py-2 px-2 text-right text-emerald-800">
+                  ${financials.totalEquity.toLocaleString()} ({financials.ltv.toFixed(0)}% LTV)
+                </td>
+                <td className="py-2 px-2 text-right text-blue-800">
+                  $
+                  {properties
+                    .reduce((s, p) => s + Math.max(0, Math.round(p.currentValue * 0.75 - (p.mortgageBalance || 0))), 0)
+                    .toLocaleString()}
+                </td>
+                <td className="py-2 px-2 text-right">${financials.monthlyGrossRent.toLocaleString()}</td>
+                <td className="py-2 px-2 text-right text-red-700">-${financials.monthlyExpenses.toLocaleString()}</td>
+                <td className="py-2 px-2 text-right text-orange-800">
+                  -${financials.monthlyDebtService.toLocaleString()}
+                </td>
+                <td className="py-2 px-2 text-right text-emerald-800">
+                  +${financials.monthlyNetCashFlow.toLocaleString()}/mo
+                </td>
+                <td className="py-2 px-2 text-right">
+                  {financials.capRate.toFixed(1)}% /{' '}
+                  {financials.isInfinitePortfolioCoC ? '∞' : `${financials.cashOnCash.toFixed(1)}%`}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        {/* Section 2: Interest Rate Shock & Refinance Sensitivity Schedule */}
+        <div className="print-avoid-break">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5 border-b border-slate-300 pb-1">
+            2. Interest Rate Shock &amp; Refinance Sensitivity Matrix (Active Debt: ${sensitivityContext.scopedDebt.toLocaleString()} @ {sensitivityContext.baseRate.toFixed(2)}% Baseline APR)
+          </h2>
+          <table className="w-full border border-slate-300 text-[11px]">
+            <thead>
+              <tr className="bg-slate-100 border-b border-slate-300 text-left font-bold text-slate-700">
+                <th className="py-1.5 px-2.5">Rate Scenario</th>
+                <th className="py-1.5 px-2.5 text-right">Simulated APR</th>
+                <th className="py-1.5 px-2.5 text-right">New 30Y Monthly P&amp;I</th>
+                <th className="py-1.5 px-2.5 text-right">Annual Debt Service</th>
+                <th className="py-1.5 px-2.5 text-right">Annual Net Cash Flow</th>
+                <th className="py-1.5 px-2.5 text-right">Lender DSCR</th>
+                <th className="py-1.5 px-2.5 text-right">Monthly / Annual Cash Flow Delta</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {sensitivityContext.scenarios.map((s) => (
+                <tr key={s.delta} className={s.delta === 0 ? 'bg-slate-50 font-bold' : ''}>
+                  <td className="py-1.5 px-2.5">{s.label}</td>
+                  <td className="py-1.5 px-2.5 text-right font-mono">{s.rate.toFixed(2)}%</td>
+                  <td className="py-1.5 px-2.5 text-right">-${Math.round(s.monthlyDebt).toLocaleString()}/mo</td>
+                  <td className="py-1.5 px-2.5 text-right">-${Math.round(s.annualDebt).toLocaleString()}/yr</td>
+                  <td className="py-1.5 px-2.5 text-right">${Math.round(s.annualCashFlow).toLocaleString()}/yr</td>
+                  <td className="py-1.5 px-2.5 text-right font-semibold">{s.dscr.toFixed(2)}x</td>
+                  <td className="py-1.5 px-2.5 text-right font-semibold">
+                    {s.delta === 0
+                      ? 'Current Baseline'
+                      : `${s.monthlyDelta > 0 ? '+' : ''}$${Math.round(s.monthlyDelta).toLocaleString()}/mo (${s.cashFlowDelta > 0 ? '+' : ''}$${Math.round(s.cashFlowDelta).toLocaleString()}/yr)`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Section 3: 30-Year Amortization & Equity Growth Projection Milestones */}
+        <div className="print-avoid-break">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5 border-b border-slate-300 pb-1">
+            3. 30-Year Portfolio Amortization &amp; Wealth Buildup Schedule (3.5% Annual Appreciation Assumption)
+          </h2>
+          <div className="grid grid-cols-9 gap-1.5">
+            {growthProjectionData.map((m) => (
+              <div key={m.year} className="border border-slate-300 rounded p-2 text-center bg-slate-50">
+                <span className="text-[10px] font-bold uppercase text-slate-500 block">{m.year}</span>
+                <span className="text-xs font-extrabold text-emerald-800 block mt-0.5">
+                  {formatMilestoneValue(m.equity)}
+                </span>
+                <span className="text-[9px] text-slate-500 block">
+                  Val: {formatMilestoneValue(m.value)}
+                </span>
+                <span className="text-[9px] text-slate-500 block">
+                  Debt: {formatMilestoneValue(m.debt)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Lender Certification Footer */}
+        <div className="pt-2 border-t border-slate-300 flex items-center justify-between text-[10px] text-slate-500">
+          <span>
+            Generated by Propensity Real Estate Intelligence &bull; Verified Portfolio Schedule of Real Estate Owned (SREO)
+          </span>
+          <span>Confidential Lender &amp; Partner Underwriting Document</span>
+        </div>
+      </div>
     </div>
   );
 }

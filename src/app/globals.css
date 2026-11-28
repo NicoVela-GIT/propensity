@@ -304,3 +304,104 @@ html.dark .bg-indigo-50 {
   }
 }
 
+/* ============================================================================
+   INSTITUTIONAL PRINT / PDF REPORT STYLESHEET (@media print)
+   ============================================================================ */
+@media print {
+  @page {
+    size: letter portrait;
+    margin: 0.45in;
+  }
+
+  /* 1. Reset animations & opacity so .animate-fade-in-up never prints blank (opacity: 0) */
+  *,
+  *::before,
+  *::after,
+  .animate-fade-in-up,
+  .animate-stagger,
+  .animate-scale-in,
+  .animate-slide-in-bottom {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  /* 2. Force crisp white paper & dark text even if user is in Dark Mode */
+  html,
+  body,
+  html.dark body,
+  main {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html.dark .bg-white,
+  .bg-white {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  html.dark .bg-gray-50,
+  .bg-gray-50 {
+    background-color: #f8fafc !important;
+    color: #0f172a !important;
+  }
+
+  html.dark .text-gray-900,
+  .text-gray-900 {
+    color: #0f172a !important;
+  }
+
+  html.dark .text-gray-700,
+  html.dark .text-gray-600,
+  .text-gray-700,
+  .text-gray-600 {
+    color: #334155 !important;
+  }
+
+  html.dark .text-gray-500,
+  .text-gray-500 {
+    color: #475569 !important;
+  }
+
+  html.dark .border-gray-100,
+  html.dark .border-gray-200,
+  .border-gray-100,
+  .border-gray-200 {
+    border-color: #cbd5e1 !important;
+  }
+
+  /* 3. Hide navigation chrome, floating widgets, and interactive buttons */
+  .no-print,
+  aside,
+  nav,
+  header.lg\:hidden {
+    display: none !important;
+  }
+
+  /* 4. Prevent ugly page breaks inside tables, rows, and summary cards */
+  tr,
+  .print-avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+}
+

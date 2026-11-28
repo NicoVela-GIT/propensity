@@ -13,6 +13,7 @@ import {
   ArrowUpRight,
   Sparkles,
   Layers,
+  Printer,
 } from 'lucide-react';
 import { KPICard, PortfolioChart, TopPerformingProperties } from '@/components/dashboard';
 import RightPanel from '@/components/layout/RightPanel';
@@ -201,13 +202,23 @@ export default function DashboardPage() {
               Click any top KPI card below to inspect property-by-property equity, LTV, and cash flow breakdowns
             </p>
           </div>
-          <Link
-            href="/properties/add"
-            className="bg-blue-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-blue-700 transition-all duration-200 flex items-center gap-2 self-start lg:self-auto shadow-sm btn-press hover:shadow-md"
-          >
-            <PlusCircle className="w-5 h-5" />
-            Add Property
-          </Link>
+          <div className="flex items-center gap-3 self-start lg:self-auto print:hidden no-print">
+            <button
+              type="button"
+              onClick={() => typeof window !== 'undefined' && window.print()}
+              className="bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 px-4 py-3 rounded-xl font-medium transition-all duration-200 flex items-center gap-2 shadow-xs btn-press cursor-pointer text-sm"
+            >
+              <Printer className="w-4 h-4" />
+              Print Report
+            </button>
+            <Link
+              href="/properties/add"
+              className="bg-blue-600 text-white px-5 py-3 rounded-xl font-medium hover:bg-blue-700 transition-all duration-200 flex items-center gap-2 shadow-sm btn-press hover:shadow-md text-sm"
+            >
+              <PlusCircle className="w-5 h-5" />
+              Add Property
+            </Link>
+          </div>
         </div>
 
         {/* Empty State for Brand-New Signed-Up Accounts */}
@@ -310,29 +321,32 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Interactive Drill-Down Breakdown Panel (Expanded when any KPI Card is clicked) */}
-            {selectedMetric && (
-              <div className="bg-white rounded-2xl border-2 border-blue-100 shadow-md p-5 sm:p-6 mb-8 animate-fade-in-up">
+            {/* Interactive Drill-Down Breakdown Panel (Expanded when any KPI Card is clicked, and always visible in Print Report) */}
+            <div
+              className={`bg-white rounded-2xl border-2 border-blue-100 shadow-md p-5 sm:p-6 mb-8 animate-fade-in-up ${
+                !selectedMetric ? 'hidden print:block' : ''
+              }`}
+            >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-gray-100">
                   <div className="flex items-center gap-2.5">
-                    <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                    <div className="p-2 bg-blue-50 text-blue-600 rounded-lg print:hidden">
                       <Layers className="w-5 h-5" />
                     </div>
                     <div>
                       <h3 className="text-base sm:text-lg font-bold text-gray-900">
-                        {selectedMetric === 'equity' && 'Individual Property Equity, LTV & Cash-Out Breakdown'}
+                        {(selectedMetric === 'equity' || !selectedMetric) && 'Individual Property Equity, LTV & Cash-Out Breakdown'}
                         {selectedMetric === 'value' && 'Portfolio Valuation & Appreciation Breakdown by Property'}
                         {selectedMetric === 'cashflow' && 'Monthly Rent, Expenses, Debt Service & Net Cash Flow Breakdown'}
                         {selectedMetric === 'roi' && 'Cash Invested, Appreciation & Total ROI Breakdown'}
                         {selectedMetric === 'properties' && 'Complete Portfolio Asset Summary'}
                       </h3>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-gray-500 print:hidden">
                         Click any property address to inspect or edit its loan, valuation, or rent roll
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 print:hidden no-print">
                     <Link
                       href="/financial"
                       className="text-xs font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors"
@@ -442,7 +456,6 @@ export default function DashboardPage() {
                   </table>
                 </div>
               </div>
-            )}
 
             {/* Portfolio Chart */}
             <div className="mb-8 animate-fade-in-up" style={{ animationDelay: '300ms' }}>
@@ -457,8 +470,8 @@ export default function DashboardPage() {
         )}
       </div>
 
-      {/* Right Panel - Only on Dashboard, Hidden on mobile/tablet/smaller screens */}
-      <div className="hidden xl:block flex-shrink-0">
+      {/* Right Panel - Only on Dashboard, Hidden on mobile/tablet/smaller screens and hidden in print */}
+      <div className="hidden xl:block print:hidden no-print flex-shrink-0">
         <RightPanel
           alerts={alerts}
           propertyDistribution={computedDistribution}

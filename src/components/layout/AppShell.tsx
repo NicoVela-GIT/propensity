@@ -54,7 +54,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       {/* Mobile / Foldable / Tablet Sticky Top Bar (Visible on all screens < 1024px) */}
-      <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-200 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+      <header className="lg:hidden print:hidden no-print sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-200 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
@@ -156,9 +156,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      <div className="flex min-h-screen">
-        {/* Left Sidebar - Persistent on desktop (lg+) */}
-        <div className="hidden lg:block flex-shrink-0">
+      <div className="flex min-h-screen print:block print:min-h-0">
+        {/* Left Sidebar - Persistent on desktop (lg+), hidden in print */}
+        <div className="hidden lg:block print:hidden no-print flex-shrink-0">
           <Sidebar
             alertCount={alerts.length}
             portfolioValue={formatCurrency(portfolioMetrics.totalValue)}
@@ -167,16 +167,20 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Main Content */}
-        <main className="flex-1 overflow-auto pb-20 lg:pb-0 min-w-0">
+        <main className="flex-1 overflow-auto pb-20 lg:pb-0 min-w-0 print:overflow-visible print:pb-0 print:w-full">
           {children}
         </main>
       </div>
 
       {/* AI Chat Drawer & Floating Advisor Trigger */}
-      <AIChatDrawer />
+      <div className="print:hidden no-print">
+        <AIChatDrawer />
+      </div>
 
       {/* Bottom Navigation - Shown on mobile/tablet only */}
-      <BottomNav />
+      <div className="print:hidden no-print">
+        <BottomNav />
+      </div>
 
       {/* Mobile Feedback Modal */}
       <FeedbackModal isOpen={isFeedbackOpen} onClose={() => setIsFeedbackOpen(false)} />
