@@ -7,6 +7,9 @@ import { Building2, CheckCircle2, AlertCircle, Loader2, ArrowRight, Lock } from 
 import { supabase } from '@/lib/supabase/client';
 import type { EmailOtpType } from '@supabase/supabase-js';
 
+// Capture initial hash at module evaluation before supabase-js detectSessionInUrl clears it
+const INITIAL_HASH = typeof window !== 'undefined' ? window.location.hash : '';
+
 function ConfirmAuthContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -18,14 +21,31 @@ function ConfirmAuthContent() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
   useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        try {
+          sessionStorage.setItem('propensity_password_recovery', 'true');
+        } catch {}
+        setStatus('recovery');
+        setMessage('Enter a new password for your Propensity investor account.');
+      }
+    });
+
     async function handleEmailVerification() {
       try {
         const queryType = searchParams.get('type');
-        let isRecovery = queryType === 'recovery';
+        const currentHash = (typeof window !== 'undefined' ? window.location.hash : '') || INITIAL_HASH;
+        let isRecovery =
+          queryType === 'recovery' ||
+          currentHash.includes('type=recovery') ||
+          (typeof window !== 'undefined' &&
+            sessionStorage.getItem('propensity_password_recovery') === 'true');
 
         // 1. Check URL hash first (Implicit grant: #access_token=...&refresh_token=...&type=... or #error=...)
-        if (typeof window !== 'undefined' && window.location.hash) {
-          const hashParams = new URLSearchParams(window.location.hash.substring(1));
+        if (currentHash) {
+          const hashParams = new URLSearchParams(currentHash.substring(1));
           const errorDesc = hashParams.get('error_description');
           const accessToken = hashParams.get('access_token');
           const refreshToken = hashParams.get('refresh_token');
@@ -145,6 +165,9 @@ function ConfirmAuthContent() {
     }
 
     handleEmailVerification();
+    return () => {
+      subscription.unsubscribe();
+    };
   }, [router, searchParams]);
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
@@ -168,6 +191,9 @@ function ConfirmAuthContent() {
         setUpdatingPassword(false);
         return;
       }
+      try {
+        sessionStorage.removeItem('propensity_password_recovery');
+      } catch {}
       localStorage.setItem('propensity_demo_mode', 'false');
       setStatus('success');
       setMessage('Your password has been updated! Redirecting to your dashboard...');

@@ -20,6 +20,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const DEMO_SESSION_KEY = 'propensity_demo_session';
 const LEGACY_DEMO_STORAGE_KEY = 'propensity_demo_mode';
+const INITIAL_WINDOW_HASH = typeof window !== 'undefined' ? window.location.hash : '';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -36,6 +37,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem(LEGACY_DEMO_STORAGE_KEY);
       const sessionDemo = sessionStorage.getItem(DEMO_SESSION_KEY);
       setIsDemoMode(sessionDemo === 'true');
+      if (INITIAL_WINDOW_HASH.includes('type=recovery')) {
+        sessionStorage.setItem('propensity_password_recovery', 'true');
+      }
     } catch {
       setIsDemoMode(false);
     }
@@ -115,7 +119,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } catch {}
       }
       if (event === 'PASSWORD_RECOVERY') {
-        router.replace('/auth/confirm?type=recovery');
+        try {
+          sessionStorage.setItem('propensity_password_recovery', 'true');
+        } catch {}
+        router.replace('/auth/reset-password');
       }
       setLoading(false);
     });

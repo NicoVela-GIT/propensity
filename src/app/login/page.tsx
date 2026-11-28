@@ -147,7 +147,7 @@ export default function LoginPage() {
     setInfoMessage(null);
     try {
       const { error: resetErr } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-        redirectTo: getAuthRedirectUrl('/auth/confirm?type=recovery'),
+        redirectTo: getAuthRedirectUrl('/auth/reset-password'),
       });
       if (resetErr) {
         setError(resetErr.message);
@@ -187,7 +187,7 @@ export default function LoginPage() {
             });
             if (sessErr) throw sessErr;
             localStorage.setItem('propensity_demo_mode', 'false');
-            router.push(hashType === 'recovery' ? '/auth/confirm?type=recovery' : '/');
+            router.push(hashType === 'recovery' ? '/auth/reset-password' : '/');
             return;
           }
         }
@@ -204,7 +204,7 @@ export default function LoginPage() {
           });
           if (otpErr) throw otpErr;
           localStorage.setItem('propensity_demo_mode', 'false');
-          router.push(type === 'recovery' ? '/auth/confirm?type=recovery' : '/');
+          router.push(type === 'recovery' ? '/auth/reset-password' : '/');
           return;
         }
 
@@ -212,7 +212,7 @@ export default function LoginPage() {
           const { error: codeErr } = await supabase.auth.exchangeCodeForSession(code);
           if (codeErr) throw codeErr;
           localStorage.setItem('propensity_demo_mode', 'false');
-          router.push(type === 'recovery' ? '/auth/confirm?type=recovery' : '/');
+          router.push(type === 'recovery' ? '/auth/reset-password' : '/');
           return;
         }
       }

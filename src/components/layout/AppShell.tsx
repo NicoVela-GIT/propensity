@@ -17,6 +17,7 @@ import { Sidebar } from '@/components/layout';
 import BottomNav from '@/components/layout/BottomNav';
 import AIChatDrawer from '@/components/ai/AIChatDrawer';
 import FeedbackModal from '@/components/feedback/FeedbackModal';
+import FirstLoginOnboardingModal from '@/components/onboarding/FirstLoginOnboardingModal';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { alerts, formatCurrency, portfolioMetrics } from '@/lib/data';
 
@@ -184,6 +185,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Feedback Modal */}
       <FeedbackModal isOpen={isFeedbackOpen} onClose={() => setIsFeedbackOpen(false)} />
+
+      {/* First-Login Account & Portfolio Setup Wizard for Authenticated Users */}
+      <FirstLoginOnboardingModal />
     </>
   );
 }

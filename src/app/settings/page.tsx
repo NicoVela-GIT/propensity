@@ -36,16 +36,22 @@ export default function SettingsPage() {
   const { user, isDemoMode, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState<'profile' | 'appearance' | 'preferences' | 'ai' | 'notifications' | 'team'>('appearance');
 
-  // Profile Form State (populated from signed-in account, or empty with generic placeholders)
+  // Profile Form State (populated strictly from user's saved account setup, no assumed defaults)
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
-  const [strategy, setStrategy] = useState('Value-Add & Long-Term Cash Flow');
+  const [strategy, setStrategy] = useState('');
 
-  // Preferences State
-  const [defaultMarket, setDefaultMarket] = useState('Austin, TX');
-  const [refiThreshold, setRefiThreshold] = useState('0.50');
-  const [minEquityThreshold, setMinEquityThreshold] = useState('45');
+  // Password Change State (for logged-in users)
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [updatingPassword, setUpdatingPassword] = useState(false);
+  const [passwordStatus, setPasswordStatus] = useState<{ success: boolean; message: string } | null>(null);
+
+  // Preferences State (populated from user's saved user_settings, no assumed defaults)
+  const [defaultMarket, setDefaultMarket] = useState('');
+  const [refiThreshold, setRefiThreshold] = useState('');
+  const [minEquityThreshold, setMinEquityThreshold] = useState('');
   const [currency, setCurrency] = useState('USD ($)');
 
   // AI & MCP State
@@ -93,19 +99,21 @@ export default function SettingsPage() {
     // Priority 1: Authenticated Supabase User Metadata
     if (user) {
       setEmail(user.email || savedEmail || '');
-      setFullName(
-        user.user_metadata?.full_name ||
-          savedName ||
-          (user.email ? user.email.split('@')[0] : 'Investor')
+      setFullName(user.user_metadata?.full_name || savedName || '');
+      setCompany(
+        user.user_metadata?.company && user.user_metadata?.company !== 'Private Investor'
+          ? user.user_metadata.company
+          : savedCompany || ''
       );
-      setCompany(user.user_metadata?.company || savedCompany || 'Private Investor');
-      if (user.user_metadata?.strategy) {
-        setStrategy(user.user_metadata.strategy);
-      }
+      setStrategy(user.user_metadata?.strategy || '');
     } else if (isDemoMode) {
       setFullName('Beta Demo Investor');
       setEmail('demo@propensity.io');
       setCompany('Sample Portfolio LLC');
+      setStrategy('Value-Add & Long-Term Cash Flow');
+      setDefaultMarket('Austin, TX');
+      setRefiThreshold('0.75');
+      setMinEquityThreshold('35');
     } else {
       if (savedName) setFullName(savedName);
       if (savedCompany) setCompany(savedCompany);
@@ -159,6 +167,22 @@ export default function SettingsPage() {
     }
 
     loadUserSettings();
+
+    const handleSettingsUpdated = () => {
+      loadUserSettings();
+      supabase.auth.getUser().then(({ data: { user: refreshedUser } }) => {
+        if (refreshedUser) {
+          setFullName(refreshedUser.user_metadata?.full_name || '');
+          setCompany(refreshedUser.user_metadata?.company || '');
+          setStrategy(refreshedUser.user_metadata?.strategy || '');
+        }
+      });
+    };
+
+    window.addEventListener('propensity-settings-updated', handleSettingsUpdated);
+    return () => {
+      window.removeEventListener('propensity-settings-updated', handleSettingsUpdated);
+    };
   }, [user, isDemoMode]);
 
   const handleSave = async () => {
@@ -498,6 +522,115 @@ export default function SettingsPage() {
               </div>
             </div>
           </div>
+
+          {/* Change / Set Account Password Card */}
+          {user && (
+            <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm space-y-4">
+              <div>
+                <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
+                  <Key className="w-4 h-4 text-blue-600" />
+                  Set or Change Account Password
+                </h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Update the password for <strong>{user.email}</strong>
+                </p>
+              </div>
+
+              {passwordStatus && (
+                <div
+                  className={`p-3.5 rounded-xl border text-xs flex items-start gap-2 ${
+                    passwordStatus.success
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : 'bg-red-50 border-red-200 text-red-700'
+                  }`}
+                >
+                  {passwordStatus.success ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+                  )}
+                  <span>{passwordStatus.message}</span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="new-pwd" className="text-sm text-gray-700">
+                    New Password (min. 6 characters)
+                  </Label>
+                  <Input
+                    id="new-pwd"
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Enter new password"
+                    className="mt-1.5"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="confirm-pwd" className="text-sm text-gray-700">
+                    Confirm New Password
+                  </Label>
+                  <Input
+                    id="confirm-pwd"
+                    type="password"
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                    placeholder="Re-enter new password"
+                    className="mt-1.5"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Button
+                  type="button"
+                  disabled={updatingPassword || !newPassword}
+                  onClick={async () => {
+                    setPasswordStatus(null);
+                    if (newPassword.length < 6) {
+                      setPasswordStatus({
+                        success: false,
+                        message: 'Password must be at least 6 characters.',
+                      });
+                      return;
+                    }
+                    if (newPassword !== confirmNewPassword) {
+                      setPasswordStatus({
+                        success: false,
+                        message: 'Passwords do not match.',
+                      });
+                      return;
+                    }
+                    setUpdatingPassword(true);
+                    try {
+                      const { error } = await supabase.auth.updateUser({ password: newPassword });
+                      if (error) {
+                        setPasswordStatus({ success: false, message: error.message });
+                      } else {
+                        setNewPassword('');
+                        setConfirmNewPassword('');
+                        setPasswordStatus({
+                          success: true,
+                          message: 'Your account password has been updated!',
+                        });
+                      }
+                    } catch (err: any) {
+                      setPasswordStatus({
+                        success: false,
+                        message: err?.message || 'Failed to update password.',
+                      });
+                    } finally {
+                      setUpdatingPassword(false);
+                    }
+                  }}
+                  className="bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl cursor-pointer"
+                >
+                  {updatingPassword ? 'Updating Password...' : 'Update Password'}
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
