@@ -296,8 +296,8 @@ export default function DashboardPage() {
               </div>
               <div className="animate-fade-in-up stagger-4 h-full">
                 <KPICard
-                  title="Average ROI"
-                  value={`${Math.round(computedAverageROI)}%`}
+                  title="Weighted ROI"
+                  value={`${computedAverageROI.toFixed(1)}%`}
                   subtitle="Weighted by cash invested"
                   trend={trends.averageROI}
                   icon={<Percent className="w-5 h-5" />}

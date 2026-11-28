@@ -59,8 +59,6 @@ export default function Sidebar({
   const { user, isDemoMode, signOut } = useAuth();
 
   const [liveAlertCount, setLiveAlertCount] = useState<number>(initialAlertCount);
-  const [livePortfolioValue, setLivePortfolioValue] = useState<string>(initialPortfolioValue);
-  const [liveROI, setLiveROI] = useState<string>(initialMonthlyROI);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [displayName, setDisplayName] = useState('Real Estate Investor');
 
@@ -69,26 +67,11 @@ export default function Sidebar({
 
     async function loadLiveSidebarStats() {
       try {
-        const [props, alertsRes] = await Promise.all([
-          getAllProperties(),
-          fetch('/api/alerts').then((r) => r.json()).catch(() => ({ success: false })),
-        ]);
+        const alertsRes = await fetch('/api/alerts')
+          .then((r) => r.json())
+          .catch(() => ({ success: false }));
 
         if (!mounted) return;
-
-        if (props && props.length > 0) {
-          const totalVal = props.reduce((sum, p) => sum + p.currentValue, 0);
-          const roiInputs = props.map((p) => {
-            const { capitalStructure } = convertOldPropertyToNew(p);
-            return {
-              roi: p.roi,
-              cashInvested: capitalStructure.initialCapital.cashInvested,
-            };
-          });
-          const weightedROI = calculateWeightedPortfolioROI(roiInputs);
-          setLivePortfolioValue(formatCurrency(totalVal));
-          setLiveROI(`${weightedROI.toFixed(1)}%`);
-        }
 
         if (alertsRes?.success && Array.isArray(alertsRes.data)) {
           setLiveAlertCount(alertsRes.data.length);
@@ -211,37 +194,6 @@ export default function Sidebar({
             </button>
           </div>
         </nav>
-
-        {/* Quick Stats Section */}
-        <div className="p-4 border-t border-gray-200 space-y-3">
-          <p className="text-xs font-semibold text-gray-400 tracking-wide">LIVE PORTFOLIO STATS</p>
-
-          {/* Portfolio Value Card */}
-          <div className="bg-green-50 rounded-xl p-3.5">
-            <div className="flex items-center gap-3">
-              <div className="bg-green-100 p-2 rounded-lg">
-                <DollarSign className="w-5 h-5 text-green-600" />
-              </div>
-              <div>
-                <p className="text-xs text-gray-600">Portfolio Value</p>
-                <p className="text-lg font-bold text-gray-900">{livePortfolioValue}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Weighted ROI Card */}
-          <div className="bg-blue-50 rounded-xl p-3.5">
-            <div className="flex items-center gap-3">
-              <div className="bg-blue-100 p-2 rounded-lg">
-                <BarChart3 className="w-5 h-5 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-xs text-gray-600">Weighted ROI</p>
-                <p className="text-lg font-bold text-gray-900">{liveROI}</p>
-              </div>
-            </div>
-          </div>
-        </div>
 
         {/* User / Auth & Pro Section */}
         <div className="p-4 border-t border-gray-200 space-y-2">

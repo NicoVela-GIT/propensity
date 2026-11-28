@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
-import { Search, PlusCircle, Building2, Download, Printer } from 'lucide-react';
+import { Search, PlusCircle, Building2, Download, Printer, Lock, ArrowRight } from 'lucide-react';
 import { PropertyGridCard } from '@/components/properties';
 import { getAllProperties } from '@/lib/supabase/services/property.service';
 import { useAuth } from '@/components/auth/AuthProvider';
@@ -20,11 +20,12 @@ const propertyTypeFilters = [
 ];
 
 export default function PropertiesPage() {
-  const { displayName } = useAuth();
+  const { user, displayName } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState('all');
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showDemoGateNotice, setShowDemoGateNotice] = useState(false);
 
   // Fetch properties on mount
   useEffect(() => {
@@ -49,6 +50,10 @@ export default function PropertiesPage() {
   }, [searchQuery, selectedType, properties]);
 
   const handleDelete = async (id: string) => {
+    if (!user) {
+      setShowDemoGateNotice(true);
+      return;
+    }
     if (typeof window !== 'undefined' && window.confirm('Are you sure you want to delete this property? This will remove associated loans and valuation records.')) {
       try {
         const response = await fetch(`/api/properties/${id}`, {
@@ -213,6 +218,31 @@ export default function PropertiesPage() {
       </div>
 
       {/* Search and Filters */}
+      {showDemoGateNotice && !user && (
+        <div className="mb-6 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white rounded-2xl p-5 sm:p-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in-up print:hidden no-print">
+          <div className="flex items-start gap-3.5">
+            <div className="p-2.5 bg-white/15 rounded-xl shrink-0 mt-0.5">
+              <Lock className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <h2 className="text-base sm:text-lg font-bold">
+                Please create an account to access these features
+              </h2>
+              <p className="text-xs sm:text-sm text-blue-100 mt-1 leading-relaxed">
+                Adding, editing, or deleting properties is disabled in Beta Demo Mode. Create a free investor account to build and manage your own portfolio.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/signup"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white text-blue-700 hover:bg-blue-50 font-bold text-sm rounded-xl shadow-sm transition-all shrink-0"
+          >
+            Create an Account
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row gap-4 mb-8 animate-fade-in-up print:hidden no-print" style={{ animationDelay: '50ms' }}>
         {/* Search Input */}
         <div className="relative flex-1 max-w-md">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo } from 'react';
+import Link from 'next/link';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format } from 'date-fns';
@@ -14,7 +15,10 @@ import {
   Trash2,
   Layers,
   Users,
+  Lock,
+  ArrowRight,
 } from 'lucide-react';
+import { useAuth } from '@/components/auth/AuthProvider';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -59,6 +63,8 @@ export default function AddPropertyForm({
   initialData,
   isEditMode = false,
 }: AddPropertyFormProps) {
+  const { user } = useAuth();
+  const isDemoReadOnly = !user;
   // Merge initial data with defaults for edit mode
   const formDefaults = initialData
     ? { ...addPropertyDefaultValues, ...initialData }
@@ -878,27 +884,62 @@ export default function AddPropertyForm({
       </FormSection>
 
       {/* Form Actions */}
-      <div className="flex items-center justify-end gap-4 pt-4 animate-fade-in-up" style={{ animationDelay: '400ms' }}>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-          className="px-6 btn-press"
-        >
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          disabled={isSubmitting}
-          className="px-6 bg-blue-600 hover:bg-blue-700 btn-press"
-        >
-          {isSubmitting
-            ? 'Saving...'
-            : isEditMode
-            ? 'Save Changes'
-            : 'Save Property'}
-        </Button>
-      </div>
+      {isDemoReadOnly ? (
+        <div className="bg-gradient-to-r from-blue-50 via-indigo-50 to-blue-50 border-2 border-blue-200 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in-up">
+          <div className="flex items-start gap-3">
+            <div className="p-2.5 bg-blue-600 text-white rounded-xl shrink-0 mt-0.5">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="text-base font-bold text-gray-900">
+                Please create an account to access these features
+              </h4>
+              <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
+                Adding and editing properties is disabled in Beta Demo Mode. Create your free investor account to save properties to your portfolio.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
+              className="px-4 btn-press cursor-pointer"
+            >
+              Back
+            </Button>
+            <Link
+              href="/signup"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-all btn-press"
+            >
+              Create an Account
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center justify-end gap-4 pt-4 animate-fade-in-up" style={{ animationDelay: '400ms' }}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            className="px-6 btn-press cursor-pointer"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className="px-6 bg-blue-600 hover:bg-blue-700 btn-press cursor-pointer"
+          >
+            {isSubmitting
+              ? 'Saving...'
+              : isEditMode
+              ? 'Save Changes'
+              : 'Save Property'}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

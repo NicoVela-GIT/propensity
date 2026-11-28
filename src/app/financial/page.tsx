@@ -97,6 +97,17 @@ export default function FinancialAnalysisPage() {
     const dscr = annualDebtService > 0 ? annualNOI / annualDebtService : 0;
     const ltv = totalValue > 0 ? (totalDebt / totalValue) * 100 : 0;
 
+    const weightedRoiNumerator = properties.reduce((sum, p) => {
+      const cashInv = p.downPayment || (p.purchasePrice - (p.mortgageBalance || 0));
+      return sum + (p.roi || 0) * Math.max(0, cashInv);
+    }, 0);
+    const weightedROI =
+      totalCashInvested > 0
+        ? weightedRoiNumerator / totalCashInvested
+        : properties.length > 0
+        ? properties.reduce((sum, p) => sum + (p.roi || 0), 0) / properties.length
+        : 0;
+
     return {
       totalValue,
       totalDebt,
@@ -116,6 +127,7 @@ export default function FinancialAnalysisPage() {
       isInfinitePortfolioCoC,
       dscr,
       ltv,
+      weightedROI,
     };
   }, [properties]);
 
@@ -505,8 +517,8 @@ export default function FinancialAnalysisPage() {
             <p className="text-xl sm:text-2xl font-bold text-gray-900 whitespace-nowrap">
               {financials.isInfinitePortfolioCoC ? '∞ (Infinite)' : `${financials.cashOnCash.toFixed(1)}%`}
             </p>
-            <p className="text-xs text-gray-500 mt-1">
-              {financials.isInfinitePortfolioCoC ? '100% Financed ($0 down)' : 'Annual Flow / Cash'}
+            <p className="text-xs text-amber-700 mt-1 font-medium">
+              Weighted ROI: {financials.weightedROI.toFixed(1)}%
             </p>
           </div>
         </div>

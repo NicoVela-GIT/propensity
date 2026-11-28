@@ -3,15 +3,17 @@
 import { useParams, useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Lock, ArrowRight } from 'lucide-react';
 import { AddPropertyForm } from '@/components/forms';
 import { getPropertyById as getPropertyByIdService, updateProperty as updatePropertyService } from '@/lib/supabase/services/property.service';
 import { AddPropertyFormData } from '@/lib/validations';
+import { useAuth } from '@/components/auth/AuthProvider';
 import type { Property } from '@/lib/types';
 
 export default function EditPropertyPage() {
   const params = useParams();
   const router = useRouter();
+  const { user } = useAuth();
   const propertyId = params.id as string;
 
   const [property, setProperty] = useState<Property | null>(null);
@@ -77,6 +79,10 @@ export default function EditPropertyPage() {
   };
 
   const handleSubmit = async (data: AddPropertyFormData) => {
+    if (!user) {
+      router.push('/signup');
+      return;
+    }
     try {
       // Update the property using the service layer
       // This will use Supabase if enabled, otherwise mock data
@@ -149,6 +155,31 @@ export default function EditPropertyPage() {
 
       {/* Form Content */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {!user && (
+          <div className="mb-6 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white rounded-2xl p-5 sm:p-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in-up">
+            <div className="flex items-start gap-3.5">
+              <div className="p-2.5 bg-white/15 rounded-xl shrink-0 mt-0.5">
+                <Lock className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <h2 className="text-base sm:text-lg font-bold">
+                  Please create an account to access these features
+                </h2>
+                <p className="text-xs sm:text-sm text-blue-100 mt-1 leading-relaxed">
+                  You can preview the property editor below in Demo Mode, but editing and saving properties requires a free investor account.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/signup"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white text-blue-700 hover:bg-blue-50 font-bold text-sm rounded-xl shadow-sm transition-all shrink-0"
+            >
+              Create an Account
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        )}
+
         <AddPropertyForm
           onSubmit={handleSubmit}
           onCancel={handleCancel}

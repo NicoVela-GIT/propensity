@@ -3,7 +3,8 @@
 import { useParams, useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, MapPin, Pencil, Trash2, Printer } from 'lucide-react';
+import { ArrowLeft, MapPin, Pencil, Trash2, Printer, Lock, ArrowRight } from 'lucide-react';
+import { useAuth } from '@/components/auth/AuthProvider';
 import {
   PropertyOverview,
   FinancialPerformance,
@@ -28,11 +29,13 @@ const propertyTypeLabels: Record<string, string> = {
 export default function PropertyDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const { user } = useAuth();
   const propertyId = params.id as string;
   
   const [property, setProperty] = useState<Property | null>(null);
   const [loading, setLoading] = useState(true);
   const [isUpdateValueModalOpen, setIsUpdateValueModalOpen] = useState(false);
+  const [showDemoGateNotice, setShowDemoGateNotice] = useState(false);
 
   const fetchProperty = async () => {
     const data = await getPropertyById(propertyId);
@@ -82,6 +85,10 @@ export default function PropertyDetailPage() {
   };
 
   const handleEditValue = () => {
+    if (!user) {
+      setShowDemoGateNotice(true);
+      return;
+    }
     setIsUpdateValueModalOpen(true);
   };
 
@@ -90,6 +97,10 @@ export default function PropertyDetailPage() {
   };
 
   const handleDelete = async () => {
+    if (!user) {
+      setShowDemoGateNotice(true);
+      return;
+    }
     if (window.confirm('Are you sure you want to delete this property? This will remove all associated loans, valuations, and lease records.')) {
       try {
         const response = await fetch(`/api/properties/${propertyId}`, {
@@ -203,7 +214,32 @@ export default function PropertyDetailPage() {
       </div>
 
       {/* Content */}
-      <div className="px-4 sm:px-6 lg:px-8 py-8">
+      <div className="px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {showDemoGateNotice && !user && (
+          <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white rounded-2xl p-5 sm:p-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in-up print:hidden no-print">
+            <div className="flex items-start gap-3.5">
+              <div className="p-2.5 bg-white/15 rounded-xl shrink-0 mt-0.5">
+                <Lock className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <h2 className="text-base sm:text-lg font-bold">
+                  Please create an account to access these features
+                </h2>
+                <p className="text-xs sm:text-sm text-blue-100 mt-1 leading-relaxed">
+                  Modifying valuations, editing loan terms, or deleting properties is disabled in Beta Demo Mode. Create a free investor account to manage your own portfolio.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/signup"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white text-blue-700 hover:bg-blue-50 font-bold text-sm rounded-xl shadow-sm transition-all shrink-0"
+            >
+              Create an Account
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        )}
+
         <div className="flex flex-col lg:flex-row gap-8">
           {/* Main Content */}
           <div className="flex-1 space-y-6">
